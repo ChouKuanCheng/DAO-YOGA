@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DAO YOGA 報名系統</title>
+<meta name="description" content="DAO YOGA 課程預約系統 - 瀏覽課表、線上預約、帳戶管理">
 <style>
   :root {
     --sand: #C4A882; --sand-light: #E8D9C4; --sand-dark: #8A6E50;
@@ -11,47 +12,90 @@
     --sage: #7A9068; --sage-light: #C4D4B8; --sage-dark: #4A6040;
     --bg: #F4F0EA; --bg-card: #FDFBF8; --text: #2C2820; --text-muted: #7A7268;
     --border: rgba(44,40,32,0.12); --radius: 14px;
+    --warn: #E67E22; --warn-light: #FDEBD0;
+    --danger: #C0392B; --danger-light: #FADBD8;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Helvetica Neue','PingFang TC','Microsoft JhengHei',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-  .header { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+
+  /* ── Header ── */
+  .header { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 50; box-shadow: 0 1px 4px rgba(44,40,32,0.06); }
   .logo { font-size: 18px; font-weight: 700; letter-spacing: 3px; }
   .logo span { color: var(--sand); }
   .nav-tabs { display: flex; gap: 4px; }
   .tab-btn { padding: 6px 16px; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 13px; cursor: pointer; color: var(--text-muted); font-family: inherit; transition: all 0.2s; }
   .tab-btn.active { background: var(--sand-light); color: var(--sand-dark); border-color: var(--sand); font-weight: 500; }
   .tab-btn:hover:not(.active) { background: var(--bg); }
+
+  /* ── Announcement Banner ── */
+  .announcement-banner { background: linear-gradient(135deg, #fdf8f2, var(--warn-light)); border-bottom: 2px solid var(--sand-light); overflow: hidden; }
+  .ann-header { display: flex; align-items: center; gap: 8px; padding: 10px 24px; cursor: pointer; user-select: none; }
+  .ann-header:hover { background: rgba(196,168,130,0.08); }
+  .ann-icon { font-size: 15px; }
+  .ann-title-text { font-size: 13px; font-weight: 600; color: var(--sand-dark); flex: 1; }
+  .ann-count { font-size: 11px; background: var(--sand); color: white; padding: 1px 7px; border-radius: 10px; }
+  .ann-toggle { font-size: 11px; color: var(--text-muted); transition: transform 0.3s; display: inline-block; }
+  .ann-body { padding: 0 24px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .ann-item { padding: 10px 14px; background: var(--bg-card); border-radius: 10px; border-left: 3px solid var(--sand); }
+  .ann-item-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .ann-item-content { font-size: 12px; color: var(--text-muted); line-height: 1.65; white-space: pre-wrap; }
+  .ann-pinned-badge { font-size: 10px; background: var(--sand); color: white; padding: 1px 7px; border-radius: 10px; }
+  .ann-date { font-size: 10px; color: var(--text-muted); margin-top: 5px; }
+
+  /* ── Views ── */
   .view { display: none; padding: 24px; max-width: 1100px; margin: 0 auto; }
   .view.active { display: block; }
+
+  /* ── Cards ── */
   .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
   .card-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+
+  /* ── Grids ── */
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; }
+
+  /* ── Stat Cards ── */
   .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
-  .stat-num { font-size: 28px; font-weight: 700; color: var(--sand-dark); }
+  .stat-num { font-size: 26px; font-weight: 700; color: var(--sand-dark); }
   .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── Schedule ── */
   .schedule-table { width: 100%; border-collapse: collapse; }
   .schedule-table th { background: var(--bg); padding: 10px 8px; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: center; border: 1px solid var(--border); }
-  .schedule-table td { border: 1px solid var(--border); padding: 4px; vertical-align: top; min-width: 120px; }
-  .class-cell { border-radius: 8px; padding: 8px; margin: 2px; cursor: pointer; transition: opacity 0.2s; }
-  .class-cell:hover { opacity: 0.85; }
+  .schedule-table td { border: 1px solid var(--border); padding: 4px; vertical-align: top; min-width: 118px; }
+  .class-cell { border-radius: 8px; padding: 8px; margin: 2px; cursor: pointer; transition: all 0.2s; }
+  .class-cell:hover { opacity: 0.88; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.1); }
   .class-cell.sand { background: var(--sand-light); border-left: 3px solid var(--sand); }
   .class-cell.slate { background: var(--slate-light); border-left: 3px solid var(--slate); }
   .class-cell.sage { background: #D4E4C8; border-left: 3px solid var(--sage); }
-  .class-cell .class-time { font-size: 10px; color: var(--text-muted); }
-  .class-cell .class-name { font-size: 12px; font-weight: 600; margin: 2px 0; }
-  .class-cell .class-info { font-size: 10px; color: var(--text-muted); }
-  .modal-overlay { position: fixed; inset: 0; background: rgba(44,40,32,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .class-time { font-size: 10px; color: var(--text-muted); }
+  .class-name { font-size: 12px; font-weight: 600; margin: 2px 0; }
+  .class-info { font-size: 10px; color: var(--text-muted); }
+  .class-price { font-size: 10px; color: var(--sand-dark); font-weight: 600; margin-top: 2px; }
+  .badge-cell { font-size: 10px; font-weight: 600; margin-top: 2px; }
+  .badge-cell.booked { color: var(--sage-dark); }
+  .badge-cell.waitlist { color: var(--warn); }
+  .badge-cell.full { color: var(--danger); }
+  .badge-cell.locked { color: var(--text-muted); }
+
+  /* ── Modal ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(44,40,32,0.45); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(3px); }
   .modal-overlay.hidden { display: none; }
-  .modal { background: var(--bg-card); border-radius: var(--radius); padding: 28px; width: 100%; max-width: 460px; position: relative; max-height: 85vh; overflow-y: auto; }
+  .modal { background: var(--bg-card); border-radius: var(--radius); padding: 28px; width: 100%; max-width: 460px; position: relative; max-height: 88vh; overflow-y: auto; }
   .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
   .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
-  .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+
+  /* ── Forms ── */
   .form-group { margin-bottom: 16px; }
   .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-muted); }
   .form-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); font-family: inherit; color: var(--text); outline: none; transition: border-color 0.2s; }
   .form-input:focus { border-color: var(--sand); }
+  textarea.form-input { resize: vertical; }
+  .form-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* ── Buttons ── */
   .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; border: 1px solid transparent; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.15s; }
   .btn-sand { background: var(--sand); color: white; border-color: var(--sand-dark); }
   .btn-sand:hover { background: var(--sand-dark); }
@@ -61,55 +105,98 @@
   .btn-sage:hover { background: var(--sage-dark); }
   .btn-outline { background: none; border-color: var(--border); color: var(--text-muted); }
   .btn-outline:hover { background: var(--bg); border-color: var(--sand); color: var(--sand-dark); }
-  .btn-danger { background: #c0392b; color: white; border-color: #922b21; }
+  .btn-danger { background: var(--danger); color: white; border-color: #922b21; }
   .btn-danger:hover { background: #922b21; }
+  .btn-warn { background: var(--warn); color: white; border-color: #CA6F1E; }
+  .btn-warn:hover { background: #CA6F1E; }
   .btn-sm { padding: 5px 12px; font-size: 12px; }
   .btn-full { width: 100%; justify-content: center; }
+  .btn[disabled], .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+  /* ── Badges ── */
   .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
   .badge-sand { background: var(--sand-light); color: var(--sand-dark); }
   .badge-slate { background: var(--slate-light); color: var(--slate-dark); }
   .badge-sage { background: var(--sage-light); color: var(--sage-dark); }
-  .badge-red { background: #FADBD8; color: #922B21; }
+  .badge-red { background: var(--danger-light); color: var(--danger); }
   .badge-green { background: #D5F5E3; color: #1E8449; }
+  .badge-warn { background: var(--warn-light); color: var(--warn); }
+
+  /* ── Info boxes ── */
+  .info-box { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; line-height: 1.6; }
+  .info-box.warn { background: var(--warn-light); border: 1px solid #F0B27A; color: #784212; }
+  .info-box.danger { background: var(--danger-light); border: 1px solid #F1948A; color: #7B241C; }
+  .info-box.success { background: #D5F5E3; border: 1px solid #82E0AA; color: #1E8449; }
+  .info-box.info { background: var(--slate-light); border: 1px solid #A9CCE3; color: #154360; }
+  .lock-notice { background: var(--warn-light); border: 1px solid #F0B27A; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #784212; margin-bottom: 12px; display: flex; gap: 8px; align-items: flex-start; }
+
+  /* ── Tables ── */
   .data-table { width: 100%; border-collapse: collapse; }
   .data-table th { padding: 10px 12px; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: left; border-bottom: 1px solid var(--border); }
   .data-table td { padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
   .data-table tr:last-child td { border-bottom: none; }
   .data-table tr:hover td { background: var(--bg); }
+
+  /* ── Login ── */
   .login-wrap { min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; padding: 24px; }
   .login-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px; width: 100%; max-width: 380px; text-align: center; }
   .login-logo { font-size: 22px; font-weight: 700; letter-spacing: 4px; color: var(--sand-dark); margin-bottom: 6px; }
   .login-sub { font-size: 12px; color: var(--text-muted); letter-spacing: 2px; margin-bottom: 28px; }
-  .roster-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+
+  /* ── Roster items ── */
+  .roster-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px; }
   .roster-item:last-child { border-bottom: none; }
-  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; }
-  .toast.show { opacity: 1; transform: translateY(0); }
-  .toast.success { background: #1E8449; }
-  .toast.error { background: #922B21; }
+
+  /* ── Membership cards ── */
   .membership-card { border-radius: 12px; padding: 16px; color: white; }
   .mc-sand { background: linear-gradient(135deg,var(--sand),var(--sand-dark)); }
   .mc-slate { background: linear-gradient(135deg,var(--slate),var(--slate-dark)); }
   .mc-sage { background: linear-gradient(135deg,var(--sage),var(--sage-dark)); }
   .mc-title { font-size: 13px; opacity: 0.85; }
-  .mc-num { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .mc-num { font-size: 24px; font-weight: 700; margin: 4px 0; }
   .mc-sub { font-size: 11px; opacity: 0.75; }
+
+  /* ── Pills ── */
   .pill-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
   .pill { padding: 6px 14px; border-radius: 20px; font-size: 13px; border: 1px solid var(--border); background: none; cursor: pointer; font-family: inherit; color: var(--text-muted); transition: all 0.15s; }
   .pill.active { background: var(--sand); color: white; border-color: var(--sand-dark); }
+
+  /* ── Section header ── */
   .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .section-title { font-size: 16px; font-weight: 600; }
   .week-nav { display: flex; align-items: center; gap: 12px; }
   .week-label { font-size: 14px; font-weight: 500; min-width: 120px; text-align: center; }
+
+  /* ── Misc ── */
   .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
   .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
   .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--sand-light); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--sand-dark); flex-shrink: 0; }
+  .waitlist-pos { background: var(--warn-light); border: 1px solid #F0B27A; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #784212; margin-top: 8px; }
+
+  /* ── Toast ── */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; max-width: 320px; line-height: 1.5; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #1E8449; }
+  .toast.error { background: var(--danger); }
+  .toast.warn { background: var(--warn); }
+
+  /* ── Loading ── */
   .loading-overlay { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 200; flex-direction: column; gap: 16px; }
   .spinner { width: 36px; height: 36px; border: 3px solid var(--sand-light); border-top-color: var(--sand); border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Notification dot ── */
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  .notif-dot { display: inline-block; width: 8px; height: 8px; background: var(--danger); border-radius: 50%; margin-left: 4px; vertical-align: middle; animation: pulse 1.5s ease infinite; }
+
+  /* ── Responsive ── */
   @media (max-width: 700px) {
     .grid-2 { grid-template-columns: 1fr; }
     .grid-3 { grid-template-columns: 1fr 1fr; }
     .schedule-table { font-size: 11px; }
+    .view { padding: 16px; }
+    .header { padding: 0 12px; }
   }
 </style>
 </head>
@@ -121,10 +208,11 @@
   <div style="font-size:13px;color:var(--text-muted)">連線中...</div>
 </div>
 
+<!-- Header -->
 <div class="header">
   <div class="logo">DAO <span>YOGA</span></div>
   <div class="nav-tabs" id="mainNav" style="display:none">
-    <button class="tab-btn active" onclick="showView('schedule')">課表</button>
+    <button class="tab-btn active" id="tabSchedule" onclick="showView('schedule')">課表</button>
     <button class="tab-btn" id="studentTabBtn" onclick="showView('student')">我的預約</button>
     <button class="tab-btn" id="teacherTabBtn" onclick="showView('teacher')">教師管理</button>
   </div>
@@ -134,9 +222,21 @@
   </div>
 </div>
 
+<!-- Announcement Banner -->
+<div class="announcement-banner" id="announcementBanner" style="display:none">
+  <div class="ann-header" onclick="toggleAnnouncementBanner()">
+    <span class="ann-icon">📢</span>
+    <span class="ann-title-text">教師公告</span>
+    <span class="ann-count" id="annCount"></span>
+    <span class="ann-toggle" id="annToggle">▼</span>
+  </div>
+  <div class="ann-body" id="annBody"></div>
+</div>
+
+<!-- Toast -->
 <div class="toast" id="toast"></div>
 
-<!-- LOGIN -->
+<!-- ════════════════════ LOGIN ════════════════════ -->
 <div id="view-login" class="view active" style="padding:0">
   <div class="login-wrap">
     <div class="login-box">
@@ -166,7 +266,7 @@
   </div>
 </div>
 
-<!-- SCHEDULE -->
+<!-- ════════════════════ SCHEDULE ════════════════════ -->
 <div id="view-schedule" class="view">
   <div class="section-header">
     <div class="section-title">本週課表</div>
@@ -179,28 +279,29 @@
   <div class="card" style="overflow-x:auto">
     <table class="schedule-table" id="scheduleTable"></table>
   </div>
-  <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
-    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:var(--sand-light);border-radius:3px;vertical-align:middle;margin-right:4px"></span>高雄班</span>
-    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:var(--slate-light);border-radius:3px;vertical-align:middle;margin-right:4px"></span>台南班</span>
-    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:#D4E4C8;border-radius:3px;vertical-align:middle;margin-right:4px"></span>特殊課程</span>
+  <div style="margin-top:12px;display:flex;gap:14px;flex-wrap:wrap">
+    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:var(--sand-light);border:2px solid var(--sand);border-radius:3px;vertical-align:middle;margin-right:4px"></span>高雄班</span>
+    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:var(--slate-light);border:2px solid var(--slate);border-radius:3px;vertical-align:middle;margin-right:4px"></span>台南班</span>
+    <span style="font-size:12px;color:var(--text-muted)"><span style="display:inline-block;width:12px;height:12px;background:#D4E4C8;border:2px solid var(--sage);border-radius:3px;vertical-align:middle;margin-right:4px"></span>特殊課程</span>
   </div>
 </div>
 
-<!-- STUDENT -->
+<!-- ════════════════════ STUDENT ════════════════════ -->
 <div id="view-student" class="view"><div id="studentContent"></div></div>
 
-<!-- TEACHER -->
+<!-- ════════════════════ TEACHER ════════════════════ -->
 <div id="view-teacher" class="view">
   <div class="pill-nav">
     <button class="pill active" onclick="teacherTab('dashboard')">總覽</button>
     <button class="pill" onclick="teacherTab('classes')">課程管理</button>
     <button class="pill" onclick="teacherTab('students')">學員管理</button>
     <button class="pill" onclick="teacherTab('attendance')">出席記錄</button>
+    <button class="pill" onclick="teacherTab('announcements')">公告管理</button>
   </div>
   <div id="teacherContent"></div>
 </div>
 
-<!-- MODAL: Class Detail -->
+<!-- ════════════ MODAL: Class Detail ════════════ -->
 <div class="modal-overlay hidden" id="classModal">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('classModal')">✕</button>
@@ -208,7 +309,7 @@
   </div>
 </div>
 
-<!-- MODAL: Add/Edit Class -->
+<!-- ════════════ MODAL: Add/Edit Class ════════════ -->
 <div class="modal-overlay hidden" id="addClassModal">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('addClassModal')">✕</button>
@@ -237,16 +338,27 @@
       <div class="form-group"><label class="form-label">開始時間</label><input class="form-input" type="time" id="ac_start"></div>
       <div class="form-group"><label class="form-label">結束時間</label><input class="form-input" type="time" id="ac_end"></div>
     </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">人數上限</label>
+        <input class="form-input" type="number" id="ac_capacity" value="15" min="1" max="60">
+      </div>
+      <div class="form-group">
+        <label class="form-label">課程費用（NTD）</label>
+        <input class="form-input" type="number" id="ac_price" value="500" min="0">
+      </div>
+    </div>
     <div class="form-group">
-      <label class="form-label">人數上限</label>
-      <input class="form-input" type="number" id="ac_capacity" value="15" min="1" max="50">
+      <label class="form-label">鎖定時間（上課前幾小時禁止退課）</label>
+      <input class="form-input" type="number" id="ac_lockHours" value="2" min="0" max="72" step="0.5">
+      <div class="form-hint">設定 0 表示不鎖定；預設 2 小時</div>
     </div>
     <input type="hidden" id="ac_editId">
     <button class="btn btn-sand btn-full" onclick="saveClass()">儲存課程</button>
   </div>
 </div>
 
-<!-- MODAL: Student Detail -->
+<!-- ════════════ MODAL: Student Detail ════════════ -->
 <div class="modal-overlay hidden" id="studentModal">
   <div class="modal">
     <button class="modal-close" onclick="closeModal('studentModal')">✕</button>
@@ -254,19 +366,53 @@
   </div>
 </div>
 
-<!-- MODAL: Credits -->
-<div class="modal-overlay hidden" id="creditsModal">
+<!-- ════════════ MODAL: Balance ════════════ -->
+<div class="modal-overlay hidden" id="balanceModal">
   <div class="modal">
-    <button class="modal-close" onclick="closeModal('creditsModal')">✕</button>
-    <div class="modal-title">調整堂數</div>
-    <div id="creditsModalContent"></div>
+    <button class="modal-close" onclick="closeModal('balanceModal')">✕</button>
+    <div class="modal-title">💰 調整帳戶餘額</div>
+    <div id="balanceModalContent"></div>
   </div>
 </div>
 
-<!-- Firebase SDK -->
+<!-- ════════════ MODAL: Announcement ════════════ -->
+<div class="modal-overlay hidden" id="announcementModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('announcementModal')">✕</button>
+    <div class="modal-title" id="annModalTitle">新增公告</div>
+    <div class="form-group">
+      <label class="form-label">標題</label>
+      <input class="form-input" id="ann_title" placeholder="公告標題">
+    </div>
+    <div class="form-group">
+      <label class="form-label">內容</label>
+      <textarea class="form-input" id="ann_content" rows="5" placeholder="公告詳細內容..."></textarea>
+    </div>
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="ann_pinned" style="width:16px;height:16px;accent-color:var(--sand)">
+        <span style="font-size:13px;font-weight:500">📌 置頂此公告</span>
+      </label>
+    </div>
+    <input type="hidden" id="ann_editId">
+    <button class="btn btn-sand btn-full" onclick="saveAnnouncement()">儲存公告</button>
+  </div>
+</div>
+
+<!-- ════════════ MODAL: Notifications ════════════ -->
+<div class="modal-overlay hidden" id="notificationModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('notificationModal')">✕</button>
+    <div class="modal-title">🔔 系統通知</div>
+    <div class="modal-sub">以下是您的最新通知</div>
+    <div id="notificationModalContent"></div>
+    <button class="btn btn-sand btn-full" style="margin-top:16px" onclick="clearNotifications()">確認已讀</button>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBNZGUB2IwyVhwCGXCfn02YPfEamhyapOE",
@@ -280,48 +426,83 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// ==================== CONSTANTS ====================
+// ═══════════════════════ CONSTANTS ═══════════════════════
 const TEACHER_PIN = '1234';
 const DAYS_LABEL = ['日','一','二','三','四','五','六'];
 const SHOW_DAYS = [1,2,3,4,6,0];
+const EN_NAMES = {
+  '手平衡&倒立': 'Arm Balance & Inversion',
+  '深度延展': 'Deep Stretch',
+  '手倒立初階': 'Handstand Foundation',
+  '手倒立中階': 'Handstand Progression',
+  '哈達瑜珈': 'Hatha Yoga',
+  '功能性瑜珈': 'Functional Yoga',
+};
 
-// ==================== STATE ====================
+// ═══════════════════════ STATE ═══════════════════════
 let currentUser = null;
 let currentWeekOffset = 0;
 let currentTeacherTab = 'dashboard';
 let classes = [];
 let students = {};
 let bookings = [];
+let waitlists = [];
+let announcements = [];
 let unsubscribers = [];
+let annBannerOpen = true;
 
-// ==================== DEFAULT CLASSES ====================
+// ═══════════════════════ DEFAULT CLASSES ═══════════════════════
 function defaultClasses() {
   return [
-    {day:1,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'台南班',color:'slate',capacity:15},
-    {day:1,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'台南班',color:'slate',capacity:15},
-    {day:1,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'台南班',color:'slate',capacity:15},
-    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15},
-    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15},
-    {day:2,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
-    {day:3,name:'手倒立初階',en:'Handstand Foundation',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:12},
-    {day:3,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15},
-    {day:3,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
-    {day:4,name:'手倒立初階',en:'Handstand Foundation',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:12},
-    {day:4,name:'功能性瑜珈',en:'Functional Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
-    {day:6,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15},
-    {day:6,name:'深度延展',en:'Deep Stretch',start:'11:40',end:'13:00',location:'高雄班',color:'sand',capacity:15},
-    {day:0,name:'哈達瑜珈',en:'Hatha Yoga',start:'08:30',end:'09:40',location:'台南班',color:'slate',capacity:15},
-    {day:0,name:'手倒立中階',en:'Handstand Progression',start:'10:10',end:'11:50',location:'台南班',color:'sage',capacity:10},
+    // 週一
+    {day:1,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'台南班',color:'slate',capacity:15,price:600,lockHours:2},
+    {day:1,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
+    {day:1,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
+    // 週二
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    {day:2,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    // 週三
+    {day:3,name:'手倒立初階',en:'Handstand Foundation',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:12,price:700,lockHours:2},
+    {day:3,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    {day:3,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    // 週四
+    {day:4,name:'手倒立初階',en:'Handstand Foundation',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:12,price:700,lockHours:2},
+    {day:4,name:'功能性瑜珈',en:'Functional Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    // 週六
+    {day:6,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    {day:6,name:'深度延展',en:'Deep Stretch',start:'11:40',end:'13:00',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    // 週日
+    {day:0,name:'哈達瑜珈',en:'Hatha Yoga',start:'08:30',end:'09:40',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
+    {day:0,name:'手倒立中階',en:'Handstand Progression',start:'10:10',end:'11:50',location:'台南班',color:'sage',capacity:10,price:800,lockHours:2},
   ];
 }
 
-// ==================== INIT ====================
+// ═══════════════════════ LOCK LOGIC ═══════════════════════
+function isClassLocked(cls, dateStr) {
+  const lockHours = (cls.lockHours !== undefined && cls.lockHours !== null) ? cls.lockHours : 2;
+  if (lockHours <= 0) return false;
+  const classDateTime = new Date(`${dateStr}T${cls.start}:00`);
+  const now = new Date();
+  const diffHours = (classDateTime - now) / (1000 * 60 * 60);
+  // Locked if within lockHours before start, and class hasn't ended (>-3h)
+  return diffHours < lockHours && diffHours > -3;
+}
+
+function getLockRemainingText(cls, dateStr) {
+  const classDateTime = new Date(`${dateStr}T${cls.start}:00`);
+  const diffMs = classDateTime - new Date();
+  if (diffMs <= 0) return '課程已開始';
+  const h = Math.floor(diffMs / 3600000);
+  const m = Math.floor((diffMs % 3600000) / 60000);
+  return h > 0 ? `距上課還有 ${h} 小時 ${m} 分` : `距上課還有 ${m} 分鐘`;
+}
+
+// ═══════════════════════ INIT ═══════════════════════
 async function init() {
   try {
-    // Load classes
     const clsSnap = await getDocs(collection(db, 'classes'));
     if (clsSnap.empty) {
-      // First run: seed default classes
       for (const c of defaultClasses()) {
         const ref = await addDoc(collection(db, 'classes'), c);
         classes.push({...c, id: ref.id});
@@ -338,11 +519,10 @@ async function init() {
 }
 
 async function loadLiveData() {
-  // Unsubscribe previous listeners
   unsubscribers.forEach(u => u());
   unsubscribers = [];
 
-  // Real-time bookings
+  // Bookings
   const bUnsub = onSnapshot(collection(db, 'bookings'), snap => {
     bookings = snap.docs.map(d => ({...d.data(), id: d.id}));
     if (document.getElementById('view-schedule').classList.contains('active')) renderSchedule();
@@ -351,7 +531,24 @@ async function loadLiveData() {
   });
   unsubscribers.push(bUnsub);
 
-  // Real-time students (teacher only)
+  // Waitlists
+  const wUnsub = onSnapshot(collection(db, 'waitlists'), snap => {
+    waitlists = snap.docs.map(d => ({...d.data(), id: d.id}));
+    if (document.getElementById('view-schedule').classList.contains('active')) renderSchedule();
+    if (document.getElementById('view-student').classList.contains('active')) renderStudentView();
+  });
+  unsubscribers.push(wUnsub);
+
+  // Announcements
+  const aUnsub = onSnapshot(collection(db, 'announcements'), snap => {
+    announcements = snap.docs.map(d => ({...d.data(), id: d.id}))
+      .sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    renderAnnouncementBanner();
+    if (currentTeacherTab==='announcements' && document.getElementById('view-teacher').classList.contains('active')) renderTeacherView();
+  });
+  unsubscribers.push(aUnsub);
+
+  // Students (teacher: all; student: own real-time)
   if (currentUser?.type === 'teacher') {
     const sUnsub = onSnapshot(collection(db, 'students'), snap => {
       students = {};
@@ -359,10 +556,19 @@ async function loadLiveData() {
       if (document.getElementById('view-teacher').classList.contains('active')) renderTeacherView();
     });
     unsubscribers.push(sUnsub);
+  } else if (currentUser?.type === 'student') {
+    const sSelfUnsub = onSnapshot(doc(db, 'students', currentUser.phone), snap => {
+      if (snap.exists()) {
+        students[currentUser.phone] = {...snap.data(), phone: currentUser.phone};
+        if (document.getElementById('view-student').classList.contains('active')) renderStudentView();
+        checkNotifications();
+      }
+    });
+    unsubscribers.push(sSelfUnsub);
   }
 }
 
-// ==================== AUTH ====================
+// ═══════════════════════ AUTH ═══════════════════════
 function showStudentLogin() {
   document.getElementById('loginStudentForm').style.display = '';
   document.getElementById('loginTeacherForm').style.display = 'none';
@@ -380,7 +586,7 @@ async function loginStudent() {
     const ref = doc(db, 'students', phone);
     const snap = await getDoc(ref);
     if (!snap.exists()) {
-      await setDoc(ref, { name:'學員'+phone.slice(-4), credits:0, joined: new Date().toISOString() });
+      await setDoc(ref, { name:'學員'+phone.slice(-4), balance:0, joined: new Date().toISOString(), notifications:[] });
       showToast('已建立新帳號 '+phone,'success');
     } else {
       showToast('歡迎回來！','success');
@@ -405,35 +611,70 @@ async function afterLogin() {
   document.getElementById('logoutBtn').style.display = '';
   document.getElementById('studentTabBtn').style.display = currentUser.type==='student'?'':'none';
   document.getElementById('teacherTabBtn').style.display = currentUser.type==='teacher'?'':'none';
-  if (currentUser.type==='student') {
-    document.getElementById('userInfo').textContent = (students[currentUser.phone]?.name||'') + ' · ' + currentUser.phone;
-  } else {
-    document.getElementById('userInfo').textContent = '教師模式';
-  }
+  document.getElementById('userInfo').textContent = currentUser.type==='student'
+    ? (students[currentUser.phone]?.name||'') + ' · ' + currentUser.phone
+    : '教師模式';
   await loadLiveData();
   showView('schedule');
+  if (currentUser.type==='student') setTimeout(checkNotifications, 1200);
 }
 
 function logout() {
   currentUser = null;
   unsubscribers.forEach(u => u()); unsubscribers = [];
-  students = {}; bookings = [];
+  students = {}; bookings = []; waitlists = []; announcements = [];
   document.getElementById('mainNav').style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
   document.getElementById('userInfo').textContent = '';
   document.getElementById('loginPhone').value = '';
   document.getElementById('loginPin').value = '';
+  document.getElementById('announcementBanner').style.display = 'none';
   showStudentLogin();
   showView('login');
 }
 
-// ==================== NAVIGATION ====================
+// ═══════════════════════ NOTIFICATIONS ═══════════════════════
+function checkNotifications() {
+  if (!currentUser?.phone) return;
+  const student = students[currentUser.phone];
+  if (!student) return;
+  const notifs = (student.notifications || []).filter(n => !n.read);
+  const modal = document.getElementById('notificationModal');
+  if (notifs.length > 0 && modal.classList.contains('hidden')) {
+    let html = '';
+    notifs.forEach(n => {
+      const icon = n.type==='waitlist_promoted'?'🎉':n.type==='waitlist_insufficient'?'⚠️':'📢';
+      const cls = n.type==='waitlist_promoted'?'success':n.type==='waitlist_insufficient'?'warn':'info';
+      html += `<div class="info-box ${cls}" style="margin-bottom:10px">
+        <div style="font-weight:600;margin-bottom:4px">${icon} ${n.className||'系統通知'}</div>
+        <div>${n.message||''}</div>
+        <div style="font-size:11px;margin-top:4px;opacity:0.7">${n.createdAt?new Date(n.createdAt).toLocaleString('zh-TW'):''}</div>
+      </div>`;
+    });
+    document.getElementById('notificationModalContent').innerHTML = html;
+    modal.classList.remove('hidden');
+  }
+}
+
+async function clearNotifications() {
+  try {
+    const student = students[currentUser?.phone];
+    if (student) {
+      const cleared = (student.notifications||[]).map(n=>({...n,read:true}));
+      await updateDoc(doc(db,'students',currentUser.phone),{notifications:cleared});
+    }
+  } catch(e) {}
+  closeModal('notificationModal');
+}
+window.clearNotifications = clearNotifications;
+window.checkNotifications = checkNotifications;
+
+// ═══════════════════════ NAVIGATION ═══════════════════════
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
-  const allBtns = document.querySelectorAll('.tab-btn');
-  allBtns.forEach(b => b.classList.remove('active'));
-  const visibleBtns = Array.from(allBtns).filter(b=>b.style.display!=='none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const visibleBtns = Array.from(document.querySelectorAll('.tab-btn')).filter(b=>b.style.display!=='none');
   if (name==='schedule' && visibleBtns[0]) visibleBtns[0].classList.add('active');
   if ((name==='student'||name==='teacher') && visibleBtns[1]) visibleBtns[1].classList.add('active');
   if (name==='schedule') renderSchedule();
@@ -441,7 +682,6 @@ function showView(name) {
   if (name==='teacher') renderTeacherView();
 }
 
-// expose to global
 window.showView = showView;
 window.showStudentLogin = showStudentLogin;
 window.showTeacherLogin = showTeacherLogin;
@@ -450,9 +690,42 @@ window.loginTeacher = loginTeacher;
 window.logout = logout;
 window.changeWeek = (d) => { currentWeekOffset += d; renderSchedule(); };
 window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
-window.teacherTab = (name) => { currentTeacherTab = name; document.querySelectorAll('.pill').forEach((p,i)=>p.classList.toggle('active',['dashboard','classes','students','attendance'][i]===name)); renderTeacherView(); };
+window.teacherTab = (name) => {
+  currentTeacherTab = name;
+  const tabs = ['dashboard','classes','students','attendance','announcements'];
+  document.querySelectorAll('.pill').forEach((p,i) => p.classList.toggle('active', tabs[i]===name));
+  renderTeacherView();
+};
 
-// ==================== SCHEDULE ====================
+// ═══════════════════════ ANNOUNCEMENT BANNER ═══════════════════════
+function renderAnnouncementBanner() {
+  const banner = document.getElementById('announcementBanner');
+  if (!announcements.length || !currentUser) { banner.style.display = 'none'; return; }
+  banner.style.display = '';
+  document.getElementById('annCount').textContent = announcements.length + ' 則';
+  let html = '';
+  announcements.forEach(a => {
+    const d = a.createdAt?.seconds ? new Date(a.createdAt.seconds*1000).toLocaleDateString('zh-TW') : '';
+    html += `<div class="ann-item">
+      <div class="ann-item-title">
+        ${a.pinned?'<span class="ann-pinned-badge">📌 置頂</span>':''}
+        ${escHtml(a.title||'')}
+      </div>
+      <div class="ann-item-content">${escHtml(a.content||'')}</div>
+      ${d?`<div class="ann-date">${d}</div>`:''}
+    </div>`;
+  });
+  document.getElementById('annBody').innerHTML = html;
+}
+
+function toggleAnnouncementBanner() {
+  annBannerOpen = !annBannerOpen;
+  document.getElementById('annBody').style.display = annBannerOpen ? '' : 'none';
+  document.getElementById('annToggle').style.transform = annBannerOpen ? '' : 'rotate(-90deg)';
+}
+window.toggleAnnouncementBanner = toggleAnnouncementBanner;
+
+// ═══════════════════════ SCHEDULE ═══════════════════════
 function getWeekDates(offset) {
   const now = new Date(); const day = now.getDay();
   const monday = new Date(now);
@@ -468,12 +741,17 @@ function renderSchedule() {
   const weekDates = getWeekDates(currentWeekOffset);
   const d0=weekDates[0].date, d1=weekDates[weekDates.length-1].date;
   document.getElementById('weekLabel').textContent = `${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()}`;
+
   let html = '<thead><tr><th></th>';
   weekDates.forEach(({dayOfWeek,date}) => {
     const isToday = date.toDateString()===new Date().toDateString();
-    html += `<th style="${isToday?'color:var(--sand-dark);background:var(--sand-light)':''}"><div>週${DAYS_LABEL[dayOfWeek]}</div><div style="font-size:11px;opacity:0.7">${date.getMonth()+1}/${date.getDate()}</div></th>`;
+    html += `<th style="${isToday?'color:var(--sand-dark);background:var(--sand-light)':''}">
+      <div>週${DAYS_LABEL[dayOfWeek]}</div>
+      <div style="font-size:11px;opacity:0.7">${date.getMonth()+1}/${date.getDate()}</div>
+    </th>`;
   });
   html += '</tr></thead><tbody>';
+
   const allTimes = [...new Set(classes.map(c=>c.start))].sort();
   allTimes.forEach(time => {
     html += `<tr><td style="font-size:11px;color:var(--text-muted);padding:6px;white-space:nowrap;text-align:center">${time}</td>`;
@@ -485,12 +763,16 @@ function renderSchedule() {
         const booked = bookings.filter(b=>b.classId===c.id&&b.date===dateStr).length;
         const isFull = booked>=c.capacity;
         const myBooking = currentUser?.type==='student' && bookings.find(b=>b.classId===c.id&&b.date===dateStr&&b.phone===currentUser.phone);
+        const myWaitlist = currentUser?.type==='student' && waitlists.find(w=>w.classId===c.id&&w.date===dateStr&&w.phone===currentUser.phone);
+        const locked = myBooking && isClassLocked(c, dateStr);
         html += `<div class="class-cell ${c.color}" onclick="openClassModal('${c.id}','${dateStr}')">
           <div class="class-time">${c.start}–${c.end}</div>
           <div class="class-name">${c.name}</div>
           <div class="class-info">${c.location} · ${booked}/${c.capacity}</div>
-          ${myBooking?'<div style="font-size:10px;color:var(--sage-dark);font-weight:600">✓ 已預約</div>':''}
-          ${isFull&&!myBooking?'<div style="font-size:10px;color:#922B21">已額滿</div>':''}
+          <div class="class-price">$${c.price||0}/堂</div>
+          ${myBooking?`<div class="badge-cell booked">✓ 已預約${locked?' 🔒':''}</div>`:''}
+          ${myWaitlist?`<div class="badge-cell waitlist">⏳ 候補中</div>`:''}
+          ${isFull&&!myBooking&&!myWaitlist?`<div class="badge-cell full">額滿·可候補</div>`:''}
         </div>`;
       });
       html += '</td>';
@@ -505,38 +787,68 @@ function toDateStr(date) {
   return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
 }
 
-// ==================== CLASS MODAL ====================
+// ═══════════════════════ CLASS MODAL ═══════════════════════
 async function openClassModal(classId, dateStr) {
   const cls = classes.find(c=>c.id===classId); if(!cls) return;
   const booked = bookings.filter(b=>b.classId===classId&&b.date===dateStr);
   const myBooking = currentUser?.type==='student' && booked.find(b=>b.phone===currentUser.phone);
   const isFull = booked.length>=cls.capacity;
-  const [y,m,d] = dateStr.split('-');
+  const waitlistForClass = waitlists.filter(w=>w.classId===classId&&w.date===dateStr).sort((a,b)=>(a.joinedAt||'').localeCompare(b.joinedAt||''));
+  const myWaitlist = currentUser?.type==='student' && waitlistForClass.find(w=>w.phone===currentUser.phone);
+  const myWaitlistPos = myWaitlist ? waitlistForClass.findIndex(w=>w.id===myWaitlist.id)+1 : 0;
+  const locked = myBooking && isClassLocked(cls, dateStr);
+  const [,m,d] = dateStr.split('-');
   const dateLabel = `${parseInt(m)}月${parseInt(d)}日（週${DAYS_LABEL[new Date(dateStr+'T12:00:00').getDay()]}）`;
+  const price = cls.price || 0;
+  const lockHours = (cls.lockHours !== undefined && cls.lockHours !== null) ? cls.lockHours : 2;
 
-  let html = `<div class="modal-title">${cls.name}</div><div class="modal-sub">${cls.en||''}</div>
+  let html = `<div class="modal-title">${cls.name}</div>
+    <div class="modal-sub">${cls.en||''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
       <span class="badge badge-${cls.color==='slate'?'slate':cls.color==='sage'?'sage':'sand'}">${cls.location}</span>
       <span class="badge badge-sand">${cls.start}–${cls.end}</span>
+      <span class="badge badge-green">$${price} / 堂</span>
     </div>
     <div style="font-size:14px;margin-bottom:4px">📅 ${dateLabel}</div>
-    <div style="font-size:14px;margin-bottom:16px">👥 已預約 ${booked.length} / ${cls.capacity} 人</div>`;
+    <div style="font-size:14px;margin-bottom:4px">👥 已預約 ${booked.length} / ${cls.capacity} 人</div>
+    <div style="font-size:14px;margin-bottom:16px">⏳ 候補人數：${waitlistForClass.length} 人${lockHours>0?' · 🔒 鎖定前 '+lockHours+' 小時':''}</div>`;
+
+  if (locked) {
+    html += `<div class="lock-notice">🔒 課程已鎖定（${getLockRemainingText(cls,dateStr)}），此時段無法取消預約</div>`;
+  }
 
   if (currentUser?.type==='student') {
-    const student = students[currentUser.phone]||{credits:0};
-    html += `<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">我的剩餘堂數：<strong style="color:var(--sand-dark)">${student.credits} 堂</strong></div>`;
+    const student = students[currentUser.phone]||{balance:0};
+    const balance = student.balance || 0;
+    html += `<div style="font-size:13px;color:var(--text-muted);margin-bottom:14px">帳戶餘額：<strong style="color:var(--sand-dark);font-size:15px">$${balance} 元</strong></div>`;
+
     if (myBooking) {
-      html += `<button class="btn btn-danger btn-full" onclick="cancelBooking('${classId}','${dateStr}','${myBooking.id}')">取消預約</button>`;
+      if (locked) {
+        html += `<button class="btn btn-outline btn-full" disabled>🔒 鎖定中，無法退課</button>`;
+      } else {
+        html += `<button class="btn btn-danger btn-full" onclick="cancelBooking('${classId}','${dateStr}','${myBooking.id}',${price})">取消預約（退回 $${price} 元）</button>`;
+      }
+    } else if (myWaitlist) {
+      html += `<div class="waitlist-pos">⏳ 您在候補名單第 <strong>${myWaitlistPos}</strong> 位，有名額時將自動預約並扣款 $${price} 元</div>
+        <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="leaveWaitlist('${myWaitlist.id}')">取消候補</button>`;
     } else if (isFull) {
-      html += `<button class="btn btn-outline btn-full" disabled style="opacity:0.5;cursor:not-allowed">課程已額滿</button>`;
-    } else if ((student.credits||0)<=0) {
-      html += `<div style="color:#922B21;font-size:13px;margin-bottom:8px">堂數不足，請聯絡教師購買課程</div><button class="btn btn-outline btn-full" disabled style="opacity:0.5">堂數不足</button>`;
+      if (balance < price) {
+        html += `<div class="info-box danger">⚠️ 課程已額滿，且帳戶餘額不足（需 $${price} 元），無法加入候補</div>
+          <button class="btn btn-outline btn-full" disabled>餘額不足</button>`;
+      } else {
+        html += `<div class="info-box warn">課程已額滿，加入候補後當有名額釋出時將自動預約並扣款 $${price} 元</div>
+          <button class="btn btn-warn btn-full" onclick="joinWaitlist('${classId}','${dateStr}')">加入候補（排第 ${waitlistForClass.length+1} 位）</button>`;
+      }
+    } else if (balance < price) {
+      html += `<div class="info-box danger">⚠️ 帳戶餘額不足（需 $${price} 元，目前 $${balance} 元），請聯絡教師儲值</div>
+        <button class="btn btn-outline btn-full" disabled>餘額不足</button>`;
     } else {
-      html += `<button class="btn btn-sand btn-full" onclick="bookClass('${classId}','${dateStr}')">立即預約（扣 1 堂）</button>`;
+      html += `<button class="btn btn-sand btn-full" onclick="bookClass('${classId}','${dateStr}',${price})">立即預約（扣款 $${price} 元）</button>`;
     }
+
   } else if (currentUser?.type==='teacher') {
-    html += '<div style="font-size:13px;font-weight:500;margin-bottom:10px">已預約學員：</div>';
-    if (booked.length===0) { html += '<div class="empty-state" style="padding:16px">尚無學員預約</div>'; }
+    html += '<div style="font-size:13px;font-weight:600;margin-bottom:10px">✅ 已預約學員：</div>';
+    if (!booked.length) { html += '<div class="empty-state" style="padding:16px">尚無學員預約</div>'; }
     else {
       booked.forEach(b => {
         const s = students[b.phone]||{};
@@ -549,80 +861,214 @@ async function openClassModal(classId, dateStr) {
         </div>`;
       });
     }
+    if (waitlistForClass.length > 0) {
+      html += `<div class="divider"></div><div style="font-size:13px;font-weight:600;margin-bottom:10px">⏳ 候補名單（${waitlistForClass.length} 人）：</div>`;
+      waitlistForClass.forEach((w,i) => {
+        const s = students[w.phone]||{};
+        html += `<div class="roster-item">
+          <div><div style="font-size:13px;font-weight:500">${i+1}. ${s.name||w.phone}</div><div style="font-size:11px;color:var(--text-muted)">${w.phone}</div></div>
+          <span class="badge badge-warn">候補 #${i+1}</span>
+        </div>`;
+      });
+    }
   }
+
   document.getElementById('classModalContent').innerHTML = html;
   document.getElementById('classModal').classList.remove('hidden');
 }
 window.openClassModal = openClassModal;
 
-async function bookClass(classId, dateStr) {
+// ═══════════════════════ BOOKING ═══════════════════════
+async function bookClass(classId, dateStr, price) {
   const student = students[currentUser.phone]||{};
   const cls = classes.find(c=>c.id===classId);
   const booked = bookings.filter(b=>b.classId===classId&&b.date===dateStr);
-  if (booked.length>=cls.capacity) { showToast('課程已額滿','error'); return; }
-  if ((student.credits||0)<=0) { showToast('堂數不足','error'); return; }
+  if (booked.length>=(cls?.capacity||0)) { showToast('課程已額滿','error'); return; }
+  if (booked.find(b=>b.phone===currentUser.phone)) { showToast('您已預約此課程','error'); return; }
+  const cost = price ?? cls?.price ?? 0;
+  const balance = student.balance || 0;
+  if (balance < cost) { showToast('餘額不足，請聯絡教師儲值','error'); return; }
   try {
-    await updateDoc(doc(db,'students',currentUser.phone),{credits: (student.credits||1)-1});
+    const newBalance = balance - cost;
+    await updateDoc(doc(db,'students',currentUser.phone),{balance:newBalance});
     await addDoc(collection(db,'bookings'),{classId,date:dateStr,phone:currentUser.phone,bookedAt:new Date().toISOString(),attended:false});
-    students[currentUser.phone].credits = (student.credits||1)-1;
+    students[currentUser.phone].balance = newBalance;
     closeModal('classModal');
-    showToast('預約成功！剩餘 '+(student.credits-1)+' 堂','success');
+    showToast(`預約成功！已扣款 $${cost} 元，餘額 $${newBalance} 元`,'success');
   } catch(e) { showToast('預約失敗：'+e.message,'error'); }
 }
 window.bookClass = bookClass;
 
-async function cancelBooking(classId, dateStr, bookingId) {
+async function cancelBooking(classId, dateStr, bookingId, price) {
+  const cls = classes.find(c=>c.id===classId);
+  if (cls && isClassLocked(cls, dateStr)) { showToast('課程已鎖定，無法取消','error'); return; }
   try {
     await deleteDoc(doc(db,'bookings',bookingId));
     const s = students[currentUser.phone]||{};
-    await updateDoc(doc(db,'students',currentUser.phone),{credits:(s.credits||0)+1});
-    students[currentUser.phone].credits = (s.credits||0)+1;
+    const cost = price ?? cls?.price ?? 0;
+    const newBalance = (s.balance||0) + cost;
+    await updateDoc(doc(db,'students',currentUser.phone),{balance:newBalance});
+    students[currentUser.phone].balance = newBalance;
     closeModal('classModal');
-    showToast('已取消預約，堂數已退回','success');
+    showToast(`已取消預約，退回 $${cost} 元，餘額 $${newBalance} 元`,'success');
+    await promoteWaitlist(classId, dateStr);
   } catch(e) { showToast('取消失敗：'+e.message,'error'); }
 }
 window.cancelBooking = cancelBooking;
 
-// ==================== STUDENT VIEW ====================
+// ═══════════════════════ WAITLIST ═══════════════════════
+async function joinWaitlist(classId, dateStr) {
+  if (!currentUser?.phone) return;
+  if (waitlists.find(w=>w.classId===classId&&w.date===dateStr&&w.phone===currentUser.phone)) {
+    showToast('您已在候補名單中','error'); return;
+  }
+  const cls = classes.find(c=>c.id===classId);
+  const balance = students[currentUser.phone]?.balance || 0;
+  const cost = cls?.price || 0;
+  if (balance < cost) { showToast('餘額不足，無法加入候補','error'); return; }
+  try {
+    await addDoc(collection(db,'waitlists'),{classId,date:dateStr,phone:currentUser.phone,joinedAt:new Date().toISOString()});
+    closeModal('classModal');
+    showToast('已加入候補！有名額時將自動預約並扣款','success');
+  } catch(e) { showToast('加入候補失敗：'+e.message,'error'); }
+}
+window.joinWaitlist = joinWaitlist;
+
+async function leaveWaitlist(waitlistId) {
+  try {
+    await deleteDoc(doc(db,'waitlists',waitlistId));
+    closeModal('classModal');
+    showToast('已取消候補','success');
+  } catch(e) { showToast('取消候補失敗','error'); }
+}
+window.leaveWaitlist = leaveWaitlist;
+
+async function promoteWaitlist(classId, dateStr) {
+  const waiting = waitlists.filter(w=>w.classId===classId&&w.date===dateStr)
+    .sort((a,b)=>(a.joinedAt||'').localeCompare(b.joinedAt||''));
+  const cls = classes.find(c=>c.id===classId);
+  const price = cls?.price || 0;
+
+  for (const w of waiting) {
+    try {
+      const sSnap = await getDoc(doc(db,'students',w.phone));
+      if (!sSnap.exists()) { await deleteDoc(doc(db,'waitlists',w.id)); continue; }
+      const sData = sSnap.data();
+      const bal = sData.balance || 0;
+
+      if (bal >= price) {
+        const newBal = bal - price;
+        await updateDoc(doc(db,'students',w.phone),{
+          balance: newBal,
+          notifications: arrayUnion({
+            id: Date.now().toString(),
+            type: 'waitlist_promoted',
+            classId, date: dateStr,
+            className: cls?.name||'',
+            message: `您的候補已自動升格為正式預約！課程：${cls?.name||''} (${dateStr.slice(5).replace('-','/')})，已扣款 $${price} 元，帳戶餘額 $${newBal} 元`,
+            read: false,
+            createdAt: new Date().toISOString()
+          })
+        });
+        await addDoc(collection(db,'bookings'),{classId,date:dateStr,phone:w.phone,bookedAt:new Date().toISOString(),attended:false,fromWaitlist:true});
+        await deleteDoc(doc(db,'waitlists',w.id));
+        break;
+      } else {
+        await updateDoc(doc(db,'students',w.phone),{
+          notifications: arrayUnion({
+            id: Date.now().toString(),
+            type: 'waitlist_insufficient',
+            classId, date: dateStr,
+            className: cls?.name||'',
+            message: `有名額釋出，但帳戶餘額不足（需 $${price} 元，目前 $${bal} 元），已自動取消候補。請儲值後重新加入。`,
+            read: false,
+            createdAt: new Date().toISOString()
+          })
+        });
+        await deleteDoc(doc(db,'waitlists',w.id));
+        // Try next person
+      }
+    } catch(e) { console.error('waitlist promote error:', e); }
+  }
+}
+
+// ═══════════════════════ STUDENT VIEW ═══════════════════════
 function renderStudentView() {
   if (!currentUser||currentUser.type!=='student') return;
-  const student = students[currentUser.phone]||{name:'',credits:0};
+  const student = students[currentUser.phone]||{name:'',balance:0};
+  const balance = student.balance || 0;
   const myBookings = bookings.filter(b=>b.phone===currentUser.phone).sort((a,b)=>a.date.localeCompare(b.date));
+  const myWaitlists = waitlists.filter(w=>w.phone===currentUser.phone).sort((a,b)=>(a.joinedAt||'').localeCompare(b.joinedAt||''));
   const today = toDateStr(new Date());
   const upcoming = myBookings.filter(b=>b.date>=today);
   const past = myBookings.filter(b=>b.date<today);
+  const unreadCount = (student.notifications||[]).filter(n=>!n.read).length;
 
   let html = `<div class="profile-header">
     <div class="avatar">${(student.name||'?')[0]}</div>
-    <div><div style="font-size:16px;font-weight:600">${student.name}</div><div style="font-size:13px;color:var(--text-muted)">${currentUser.phone}</div></div>
+    <div>
+      <div style="font-size:16px;font-weight:600">${student.name}</div>
+      <div style="font-size:13px;color:var(--text-muted)">${currentUser.phone}</div>
+    </div>
+    ${unreadCount>0?`<div style="margin-left:auto"><button class="btn btn-warn btn-sm" onclick="checkNotifications()">🔔 ${unreadCount} 則通知</button></div>`:''}
   </div>
   <div class="grid-3" style="margin-bottom:20px">
-    <div class="membership-card mc-sand"><div class="mc-title">剩餘堂數</div><div class="mc-num">${student.credits||0}</div><div class="mc-sub">堂</div></div>
+    <div class="membership-card mc-sand"><div class="mc-title">帳戶餘額</div><div class="mc-num">$${balance}</div><div class="mc-sub">NTD</div></div>
     <div class="membership-card mc-slate"><div class="mc-title">即將上課</div><div class="mc-num">${upcoming.length}</div><div class="mc-sub">筆預約</div></div>
-    <div class="membership-card mc-sage"><div class="mc-title">已上課程</div><div class="mc-num">${past.length}</div><div class="mc-sub">堂</div></div>
-  </div>
-  <div class="card" style="margin-bottom:16px"><div class="card-title">即將到來的課程</div>`;
+    <div class="membership-card mc-sage"><div class="mc-title">候補中</div><div class="mc-num">${myWaitlists.length}</div><div class="mc-sub">堂課</div></div>
+  </div>`;
 
-  if (upcoming.length===0) {
+  // Upcoming
+  html += '<div class="card" style="margin-bottom:16px"><div class="card-title">即將到來的課程</div>';
+  if (!upcoming.length) {
     html += '<div class="empty-state">尚無預約課程<br><button class="btn btn-sand btn-sm" style="margin-top:12px" onclick="showView(\'schedule\')">瀏覽課表</button></div>';
   } else {
     upcoming.forEach(b => {
       const cls = classes.find(c=>c.id===b.classId)||{};
-      const [y,m,d] = b.date.split('-');
+      const [,m,d] = b.date.split('-');
+      const locked = cls.id && isClassLocked(cls, b.date);
       html += `<div class="roster-item">
-        <div><div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div><div style="font-size:11px;color:var(--text-muted)">${parseInt(m)}/${parseInt(d)} · ${cls.start}–${cls.end} · ${cls.location}</div></div>
-        <button class="btn btn-outline btn-sm" onclick="cancelBooking('${b.classId}','${b.date}','${b.id}')">取消</button>
+        <div>
+          <div style="font-size:13px;font-weight:500">${cls.name||'課程'} ${locked?'<span style="font-size:11px;color:var(--warn)">🔒</span>':''}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${parseInt(m)}/${parseInt(d)} · ${cls.start||''}–${cls.end||''} · ${cls.location||''}</div>
+          ${b.fromWaitlist?'<div style="font-size:10px;color:var(--sage-dark)">🎉 由候補升格</div>':''}
+        </div>
+        ${locked
+          ? '<span class="badge badge-warn">🔒 鎖定</span>'
+          : `<button class="btn btn-outline btn-sm" onclick="cancelBooking('${b.classId}','${b.date}','${b.id}',${cls.price||0})">取消</button>`}
       </div>`;
     });
   }
   html += '</div>';
-  if (past.length>0) {
+
+  // Waitlist
+  if (myWaitlists.length > 0) {
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-title">⏳ 候補中課程</div>';
+    myWaitlists.forEach(w => {
+      const cls = classes.find(c=>c.id===w.classId)||{};
+      const [,m,d] = (w.date||'').split('-');
+      const allW = waitlists.filter(x=>x.classId===w.classId&&x.date===w.date).sort((a,b)=>(a.joinedAt||'').localeCompare(b.joinedAt||''));
+      const pos = allW.findIndex(x=>x.id===w.id)+1;
+      html += `<div class="roster-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${parseInt(m)}/${parseInt(d)} · ${cls.start||''}–${cls.end||''} · ${cls.location||''}</div>
+          <div style="font-size:11px;color:var(--warn);font-weight:500">排候補第 ${pos} 位</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="leaveWaitlist('${w.id}')">取消候補</button>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  // Past
+  if (past.length > 0) {
     html += '<div class="card"><div class="card-title">歷史記錄</div>';
     past.slice().reverse().forEach(b => {
       const cls = classes.find(c=>c.id===b.classId)||{};
-      const [y,m,d] = b.date.split('-');
+      const [,m,d] = b.date.split('-');
       html += `<div class="roster-item">
-        <div><div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div><div style="font-size:11px;color:var(--text-muted)">${parseInt(m)}/${parseInt(d)} · ${cls.location}</div></div>
+        <div><div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div><div style="font-size:11px;color:var(--text-muted)">${parseInt(m)}/${parseInt(d)} · ${cls.location||''}</div></div>
         <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
       </div>`;
     });
@@ -631,38 +1077,51 @@ function renderStudentView() {
   document.getElementById('studentContent').innerHTML = html;
 }
 
-// ==================== TEACHER VIEW ====================
+// ═══════════════════════ TEACHER VIEW ═══════════════════════
 function renderTeacherView() {
   const el = document.getElementById('teacherContent');
   if (currentTeacherTab==='dashboard') el.innerHTML = renderTeacherDashboard();
-  if (currentTeacherTab==='classes') el.innerHTML = renderTeacherClasses();
-  if (currentTeacherTab==='students') el.innerHTML = renderTeacherStudents();
-  if (currentTeacherTab==='attendance') el.innerHTML = renderTeacherAttendance();
+  else if (currentTeacherTab==='classes') el.innerHTML = renderTeacherClasses();
+  else if (currentTeacherTab==='students') el.innerHTML = renderTeacherStudents();
+  else if (currentTeacherTab==='attendance') el.innerHTML = renderTeacherAttendance();
+  else if (currentTeacherTab==='announcements') el.innerHTML = renderTeacherAnnouncements();
 }
 
 function renderTeacherDashboard() {
   const total = Object.keys(students).length;
   const today = toDateStr(new Date());
   const todayB = bookings.filter(b=>b.date===today).length;
+  const totalBalance = Object.values(students).reduce((s,st)=>s+(st.balance||0),0);
+  const totalWl = waitlists.length;
   return `<div class="grid-4" style="margin-bottom:20px">
     <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">學員總數</div></div>
     <div class="stat-card"><div class="stat-num">${classes.length}</div><div class="stat-label">開設課程</div></div>
     <div class="stat-card"><div class="stat-num">${todayB}</div><div class="stat-label">今日預約</div></div>
     <div class="stat-card"><div class="stat-num">${bookings.length}</div><div class="stat-label">總預約數</div></div>
+    <div class="stat-card"><div class="stat-num">${totalWl}</div><div class="stat-label">候補人數</div></div>
+    <div class="stat-card"><div class="stat-num">$${totalBalance}</div><div class="stat-label">學員餘額總計</div></div>
+    <div class="stat-card"><div class="stat-num">${announcements.length}</div><div class="stat-label">公告數量</div></div>
   </div>
-  <div class="card"><div class="card-title">今日課程</div>${renderTodayClasses()}</div>`;
+  <div class="card"><div class="card-title">📅 今日課程</div>${renderTodayClasses()}</div>`;
 }
 
 function renderTodayClasses() {
   const today = toDateStr(new Date());
-  const todayDay = new Date().getDay();
-  const todayCls = classes.filter(c=>c.day===todayDay);
+  const todayCls = classes.filter(c=>c.day===new Date().getDay());
   if (!todayCls.length) return '<div class="empty-state">今日無課程</div>';
   return todayCls.map(c => {
-    const booked = bookings.filter(b=>b.classId===c.id&&b.date===today).length;
+    const nb = bookings.filter(b=>b.classId===c.id&&b.date===today).length;
+    const nw = waitlists.filter(w=>w.classId===c.id&&w.date===today).length;
     return `<div class="roster-item">
-      <div><div style="font-size:13px;font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location}</div></div>
-      <div style="display:flex;gap:8px;align-items:center"><span class="badge badge-sand">${booked}/${c.capacity}</span><button class="btn btn-outline btn-sm" onclick="openClassModal('${c.id}','${today}')">查看</button></div>
+      <div>
+        <div style="font-size:13px;font-weight:500">${c.name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location} · <strong>$${c.price||0}/堂</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge badge-sand">${nb}/${c.capacity}</span>
+        ${nw>0?`<span class="badge badge-warn">候補${nw}</span>`:''}
+        <button class="btn btn-outline btn-sm" onclick="openClassModal('${c.id}','${today}')">查看</button>
+      </div>
     </div>`;
   }).join('');
 }
@@ -671,12 +1130,20 @@ function renderTeacherClasses() {
   const dayNames={0:'週日',1:'週一',2:'週二',3:'週三',4:'週四',6:'週六'};
   let html = `<div class="section-header"><div class="section-title">課程清單</div><button class="btn btn-sand" onclick="openAddClass()">+ 新增課程</button></div>`;
   SHOW_DAYS.forEach(d => {
-    const dayCls = classes.filter(c=>c.day===d).sort((a,b)=>a.start.localeCompare(b.start));
-    if (!dayCls.length) return;
+    const dc = classes.filter(c=>c.day===d).sort((a,b)=>a.start.localeCompare(b.start));
+    if (!dc.length) return;
     html += `<div style="margin-bottom:16px"><div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;letter-spacing:1px">${dayNames[d]}</div><div class="card">`;
-    dayCls.forEach(c => {
-      html += `<div class="roster-item"><div><div style="font-size:13px;font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location} · 上限${c.capacity}人</div></div>
-        <div style="display:flex;gap:6px"><button class="btn btn-outline btn-sm" onclick="editClass('${c.id}')">編輯</button><button class="btn btn-danger btn-sm" onclick="deleteClass('${c.id}')">刪除</button></div>
+    dc.forEach(c => {
+      const lockHours = c.lockHours !== undefined ? c.lockHours : 2;
+      html += `<div class="roster-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${c.name}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location} · 上限 ${c.capacity} 人 · <strong style="color:var(--sand-dark)">$${c.price||0}/堂</strong> · 鎖定前 ${lockHours} 小時</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="editClass('${c.id}')">編輯</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteClass('${c.id}')">刪除</button>
+        </div>
       </div>`;
     });
     html += '</div></div>';
@@ -687,19 +1154,22 @@ function renderTeacherClasses() {
 function renderTeacherStudents() {
   const sList = Object.values(students);
   let html = `<div class="section-header"><div class="section-title">學員管理（${sList.length} 位）</div></div>
-  <div class="card"><table class="data-table"><thead><tr><th>姓名</th><th>手機</th><th>剩餘堂數</th><th>預約數</th><th>操作</th></tr></thead><tbody>`;
-  if (!sList.length) { html += '<tr><td colspan="5" class="empty-state">尚無學員</td></tr>'; }
+  <div class="card"><table class="data-table"><thead><tr><th>姓名</th><th>手機</th><th>帳戶餘額</th><th>預約數</th><th>操作</th></tr></thead><tbody>`;
+  if (!sList.length) html += '<tr><td colspan="5" class="empty-state">尚無學員</td></tr>';
   else {
     sList.forEach(s => {
       const bc = bookings.filter(b=>b.phone===s.phone).length;
+      const bal = s.balance || 0;
       html += `<tr>
-        <td style="font-weight:500">${s.name}</td>
+        <td style="font-weight:500">${escHtml(s.name||'')}</td>
         <td style="color:var(--text-muted)">${s.phone}</td>
-        <td><span class="badge badge-sand">${s.credits||0} 堂</span></td>
+        <td><span class="badge ${bal>0?'badge-green':'badge-red'}">$${bal} 元</span></td>
         <td>${bc}</td>
-        <td style="display:flex;gap:6px">
-          <button class="btn btn-outline btn-sm" onclick="openStudentDetail('${s.phone}')">詳情</button>
-          <button class="btn btn-sage btn-sm" onclick="openCreditsModal('${s.phone}')">調整堂數</button>
+        <td>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-outline btn-sm" onclick="openStudentDetail('${s.phone}')">詳情</button>
+            <button class="btn btn-sage btn-sm" onclick="openBalanceModal('${s.phone}')">儲值/扣款</button>
+          </div>
         </td>
       </tr>`;
     });
@@ -712,14 +1182,16 @@ function renderTeacherAttendance() {
   const today = toDateStr(new Date());
   const todayB = bookings.filter(b=>b.date===today);
   let html = '<div class="card"><div class="card-title">今日出席確認</div>';
-  if (!todayB.length) { html += '<div class="empty-state">今日無預約</div>'; }
+  if (!todayB.length) html += '<div class="empty-state">今日無預約</div>';
   else {
     todayB.forEach(b => {
       const s = students[b.phone]||{};
       const cls = classes.find(c=>c.id===b.classId)||{};
       html += `<div class="roster-item">
-        <div><div style="font-size:13px;font-weight:500">${s.name||b.phone} <span style="color:var(--text-muted);font-weight:400;font-size:12px">${cls.name}</span></div>
-        <div style="font-size:11px;color:var(--text-muted)">${cls.start}–${cls.end} · ${cls.location}</div></div>
+        <div>
+          <div style="font-size:13px;font-weight:500">${escHtml(s.name||b.phone)} <span style="color:var(--text-muted);font-weight:400;font-size:12px">${cls.name||''}</span></div>
+          <div style="font-size:11px;color:var(--text-muted)">${cls.start||''}–${cls.end||''} · ${cls.location||''}</div>
+        </div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'✓ 出席':'未確認'}</span>
           <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended})">${b.attended?'取消':'確認出席'}</button>
@@ -731,6 +1203,85 @@ function renderTeacherAttendance() {
   return html;
 }
 
+function renderTeacherAnnouncements() {
+  let html = `<div class="section-header"><div class="section-title">📢 公告管理</div><button class="btn btn-sand" onclick="openAnnouncementModal()">+ 新增公告</button></div>`;
+  if (!announcements.length) {
+    html += '<div class="card"><div class="empty-state">尚無公告<br><button class="btn btn-sand btn-sm" style="margin-top:12px" onclick="openAnnouncementModal()">新增第一則公告</button></div></div>';
+  } else {
+    announcements.forEach(a => {
+      const d = a.createdAt?.seconds ? new Date(a.createdAt.seconds*1000).toLocaleString('zh-TW') : '';
+      html += `<div class="card" style="margin-bottom:12px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+          <div style="flex:1">
+            <div style="font-size:15px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${a.pinned?'<span class="badge badge-sand">📌 置頂</span>':''}
+              ${escHtml(a.title||'')}
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);white-space:pre-wrap;line-height:1.7">${escHtml(a.content||'')}</div>
+            ${d?`<div style="font-size:11px;color:var(--text-muted);margin-top:8px">${d}</div>`:''}
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-outline btn-sm" onclick="editAnnouncement('${a.id}')">編輯</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAnnouncement('${a.id}')">刪除</button>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+  return html;
+}
+
+// ═══════════════════════ ANNOUNCEMENTS CRUD ═══════════════════════
+function openAnnouncementModal(id) {
+  document.getElementById('annModalTitle').textContent = id ? '編輯公告' : '新增公告';
+  document.getElementById('ann_editId').value = id || '';
+  if (id) {
+    const a = announcements.find(x=>x.id===id);
+    if (a) {
+      document.getElementById('ann_title').value = a.title||'';
+      document.getElementById('ann_content').value = a.content||'';
+      document.getElementById('ann_pinned').checked = !!a.pinned;
+    }
+  } else {
+    document.getElementById('ann_title').value = '';
+    document.getElementById('ann_content').value = '';
+    document.getElementById('ann_pinned').checked = false;
+  }
+  document.getElementById('announcementModal').classList.remove('hidden');
+}
+window.openAnnouncementModal = openAnnouncementModal;
+
+function editAnnouncement(id) { openAnnouncementModal(id); }
+window.editAnnouncement = editAnnouncement;
+
+async function saveAnnouncement() {
+  const title = document.getElementById('ann_title').value.trim();
+  const content = document.getElementById('ann_content').value.trim();
+  const pinned = document.getElementById('ann_pinned').checked;
+  const editId = document.getElementById('ann_editId').value;
+  if (!title) { showToast('請輸入公告標題','error'); return; }
+  try {
+    if (editId) {
+      await updateDoc(doc(db,'announcements',editId),{title,content,pinned});
+    } else {
+      await addDoc(collection(db,'announcements'),{title,content,pinned,createdAt:serverTimestamp()});
+    }
+    closeModal('announcementModal');
+    showToast('公告已儲存','success');
+  } catch(e) { showToast('儲存失敗：'+e.message,'error'); }
+}
+window.saveAnnouncement = saveAnnouncement;
+
+async function deleteAnnouncement(id) {
+  if (!confirm('確定刪除此公告？')) return;
+  try {
+    await deleteDoc(doc(db,'announcements',id));
+    showToast('公告已刪除','success');
+  } catch(e) { showToast('刪除失敗','error'); }
+}
+window.deleteAnnouncement = deleteAnnouncement;
+
+// ═══════════════════════ ATTENDANCE ═══════════════════════
 async function markAttendance(bookingId, val) {
   try {
     await updateDoc(doc(db,'bookings',bookingId),{attended:val});
@@ -740,21 +1291,27 @@ async function markAttendance(bookingId, val) {
 }
 window.markAttendance = markAttendance;
 
-// ==================== CLASS CRUD ====================
+// ═══════════════════════ CLASS CRUD ═══════════════════════
 function openAddClass(id) {
-  document.getElementById('addClassTitle').textContent = id?'編輯課程':'新增課程';
+  document.getElementById('addClassTitle').textContent = id ? '編輯課程' : '新增課程';
   document.getElementById('ac_editId').value = id||'';
   if (id) {
     const c = classes.find(x=>x.id===id);
-    document.getElementById('ac_name').value = c.name;
-    document.getElementById('ac_day').value = c.day;
-    document.getElementById('ac_location').value = c.location;
-    document.getElementById('ac_start').value = c.start;
-    document.getElementById('ac_end').value = c.end;
-    document.getElementById('ac_capacity').value = c.capacity;
+    if (c) {
+      document.getElementById('ac_name').value = c.name;
+      document.getElementById('ac_day').value = c.day;
+      document.getElementById('ac_location').value = c.location;
+      document.getElementById('ac_start').value = c.start;
+      document.getElementById('ac_end').value = c.end;
+      document.getElementById('ac_capacity').value = c.capacity;
+      document.getElementById('ac_price').value = c.price||0;
+      document.getElementById('ac_lockHours').value = c.lockHours!==undefined ? c.lockHours : 2;
+    }
   } else {
     document.getElementById('ac_start').value = '10:00';
     document.getElementById('ac_end').value = '11:00';
+    document.getElementById('ac_price').value = '500';
+    document.getElementById('ac_lockHours').value = '2';
   }
   document.getElementById('addClassModal').classList.remove('hidden');
 }
@@ -762,12 +1319,12 @@ window.openAddClass = openAddClass;
 window.editClass = (id) => openAddClass(id);
 
 async function deleteClass(id) {
-  if (!confirm('確定刪除此課程？相關預約也將一併刪除。')) return;
+  if (!confirm('確定刪除此課程？相關預約與候補也將一併刪除。')) return;
   try {
     await deleteDoc(doc(db,'classes',id));
     classes = classes.filter(c=>c.id!==id);
-    const bDel = bookings.filter(b=>b.classId===id);
-    for (const b of bDel) await deleteDoc(doc(db,'bookings',b.id));
+    for (const b of bookings.filter(b=>b.classId===id)) await deleteDoc(doc(db,'bookings',b.id));
+    for (const w of waitlists.filter(w=>w.classId===id)) await deleteDoc(doc(db,'waitlists',w.id));
     renderTeacherView(); showToast('已刪除課程','success');
   } catch(e) { showToast('刪除失敗','error'); }
 }
@@ -779,10 +1336,13 @@ async function saveClass() {
   const location = document.getElementById('ac_location').value;
   const start = document.getElementById('ac_start').value;
   const end = document.getElementById('ac_end').value;
-  const capacity = parseInt(document.getElementById('ac_capacity').value);
+  const capacity = parseInt(document.getElementById('ac_capacity').value)||15;
+  const price = parseInt(document.getElementById('ac_price').value)||0;
+  const lockHours = parseFloat(document.getElementById('ac_lockHours').value)||0;
   const editId = document.getElementById('ac_editId').value;
   const color = location==='台南班'?'slate':name.includes('中階')?'sage':'sand';
-  const data = {name,day,location,start,end,capacity,color,en:''};
+  const en = EN_NAMES[name]||'';
+  const data = {name,day,location,start,end,capacity,price,lockHours,color,en};
   try {
     if (editId) {
       await updateDoc(doc(db,'classes',editId),data);
@@ -797,27 +1357,28 @@ async function saveClass() {
 }
 window.saveClass = saveClass;
 
-// ==================== STUDENT DETAIL ====================
+// ═══════════════════════ STUDENT DETAIL ═══════════════════════
 function openStudentDetail(phone) {
   const s = students[phone]||{};
   const myB = bookings.filter(b=>b.phone===phone).sort((a,b)=>b.date.localeCompare(a.date));
+  const myW = waitlists.filter(w=>w.phone===phone).length;
   let html = `<div class="profile-header">
     <div class="avatar">${(s.name||'?')[0]}</div>
-    <div><div style="font-size:16px;font-weight:600">${s.name}</div><div style="font-size:13px;color:var(--text-muted)">${phone}</div></div>
+    <div><div style="font-size:16px;font-weight:600">${escHtml(s.name||'')}</div><div style="font-size:13px;color:var(--text-muted)">${phone}</div></div>
   </div>
   <div class="grid-2" style="margin-bottom:16px">
-    <div class="stat-card"><div class="stat-num">${s.credits||0}</div><div class="stat-label">剩餘堂數</div></div>
-    <div class="stat-card"><div class="stat-num">${myB.length}</div><div class="stat-label">總預約</div></div>
+    <div class="stat-card"><div class="stat-num">$${s.balance||0}</div><div class="stat-label">帳戶餘額 (NTD)</div></div>
+    <div class="stat-card"><div class="stat-num">${myB.length}</div><div class="stat-label">總預約次數</div></div>
   </div>
   <div style="font-size:13px;font-weight:500;margin-bottom:10px">修改名稱</div>
   <div style="display:flex;gap:8px;margin-bottom:16px">
-    <input class="form-input" id="editStudentName" value="${s.name||''}" style="flex:1">
+    <input class="form-input" id="editStudentName" value="${escHtml(s.name||'')}" style="flex:1">
     <button class="btn btn-sand" onclick="saveStudentName('${phone}')">儲存</button>
   </div>
-  <div style="font-size:13px;font-weight:500;margin-bottom:8px">預約記錄</div>`;
+  <div style="font-size:13px;font-weight:500;margin-bottom:8px">最近預約</div>`;
   myB.slice(0,10).forEach(b => {
     const cls = classes.find(c=>c.id===b.classId)||{};
-    const [y,m,d] = b.date.split('-');
+    const [,m,d] = b.date.split('-');
     html += `<div class="roster-item">
       <div style="font-size:13px">${cls.name||'課程'} <span style="color:var(--text-muted);font-size:11px">${parseInt(m)}/${parseInt(d)}</span></div>
       <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
@@ -839,37 +1400,50 @@ async function saveStudentName(phone) {
 }
 window.saveStudentName = saveStudentName;
 
-// ==================== CREDITS ====================
-function openCreditsModal(phone) {
+// ═══════════════════════ BALANCE MODAL ═══════════════════════
+function openBalanceModal(phone) {
   const s = students[phone]||{};
-  document.getElementById('creditsModalContent').innerHTML = `
-    <div style="margin-bottom:16px">學員：<strong>${s.name}</strong> · 目前 <strong style="color:var(--sand-dark)">${s.credits||0} 堂</strong></div>
-    <div class="form-group"><label class="form-label">操作</label>
-      <select class="form-input" id="cr_action"><option value="add">增加堂數</option><option value="set">設定堂數</option><option value="sub">扣除堂數</option></select>
+  document.getElementById('balanceModalContent').innerHTML = `
+    <div style="margin-bottom:16px">學員：<strong>${escHtml(s.name||phone)}</strong></div>
+    <div style="margin-bottom:16px;font-size:20px;font-weight:700;color:var(--sand-dark)">$${s.balance||0} 元</div>
+    <div class="form-group">
+      <label class="form-label">操作</label>
+      <select class="form-input" id="bal_action">
+        <option value="add">儲值（增加餘額）</option>
+        <option value="sub">扣款（減少餘額）</option>
+        <option value="set">設定餘額</option>
+      </select>
     </div>
-    <div class="form-group"><label class="form-label">數量</label><input class="form-input" type="number" id="cr_amount" value="10" min="1"></div>
-    <button class="btn btn-sand btn-full" onclick="applyCredits('${phone}')">確認</button>`;
-  document.getElementById('creditsModal').classList.remove('hidden');
+    <div class="form-group">
+      <label class="form-label">金額（NTD）</label>
+      <input class="form-input" type="number" id="bal_amount" value="1000" min="0" step="100">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="applyBalance('${phone}')">確認</button>`;
+  document.getElementById('balanceModal').classList.remove('hidden');
 }
-window.openCreditsModal = openCreditsModal;
+window.openBalanceModal = openBalanceModal;
 
-async function applyCredits(phone) {
-  const action = document.getElementById('cr_action').value;
-  const amount = parseInt(document.getElementById('cr_amount').value)||0;
-  const s = students[phone]||{credits:0};
-  let newCredits = s.credits||0;
-  if (action==='add') newCredits += amount;
-  else if (action==='set') newCredits = amount;
-  else if (action==='sub') newCredits = Math.max(0, newCredits-amount);
+async function applyBalance(phone) {
+  const action = document.getElementById('bal_action').value;
+  const amount = parseInt(document.getElementById('bal_amount').value)||0;
+  const s = students[phone]||{balance:0};
+  let newBal = s.balance||0;
+  if (action==='add') newBal += amount;
+  else if (action==='set') newBal = amount;
+  else if (action==='sub') newBal = Math.max(0, newBal-amount);
   try {
-    await updateDoc(doc(db,'students',phone),{credits:newCredits});
-    students[phone].credits = newCredits;
-    closeModal('creditsModal'); showToast('堂數已更新：'+newCredits+' 堂','success'); renderTeacherView();
+    await updateDoc(doc(db,'students',phone),{balance:newBal});
+    students[phone].balance = newBal;
+    closeModal('balanceModal'); showToast('餘額已更新：$'+newBal+' 元','success'); renderTeacherView();
   } catch(e) { showToast('更新失敗','error'); }
 }
-window.applyCredits = applyCredits;
+window.applyBalance = applyBalance;
 
-// ==================== UTILS ====================
+// ═══════════════════════ UTILS ═══════════════════════
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
 document.querySelectorAll('.modal-overlay').forEach(m => {
   m.addEventListener('click', e => { if(e.target===m) m.classList.add('hidden'); });
 });
@@ -879,11 +1453,11 @@ function showToast(msg, type) {
   t.textContent = msg;
   t.className = 'toast show' + (type?' '+type:'');
   clearTimeout(t._timer);
-  t._timer = setTimeout(()=>t.classList.remove('show'), 3000);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 3500);
 }
 window.showToast = showToast;
 
-// ==================== START ====================
+// ═══════════════════════ START ═══════════════════════
 init();
 </script>
 </body>
