@@ -486,6 +486,33 @@
   </div>
 </div>
 
+<!-- ════════════ MODAL: Add Student ════════════ -->
+<div class="modal-overlay hidden" id="addStudentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addStudentModal')">✕</button>
+    <div class="modal-title">👤 新增學員</div>
+    <div class="modal-sub">請填寫新學員的登入與聯絡資訊</div>
+    
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">登入手機 (必填，做為帳號 ID)</label>
+      <input class="form-input" id="as_phone" placeholder="例如：0912345678">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">登入 Email (必填，雙重驗證使用)</label>
+      <input class="form-input" id="as_email" type="email" placeholder="例如：example@email.com">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">姓名/稱呼</label>
+      <input class="form-input" id="as_name" placeholder="例如：王小明">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">初始餘額 (NTD)</label>
+      <input class="form-input" type="number" id="as_balance" value="0" min="0">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="saveNewStudent()">建立學員</button>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -1526,7 +1553,10 @@ function renderTeacherClasses() {
 
 function renderTeacherStudents() {
   const sList = Object.values(students);
-  let html = `<div class="section-header"><div class="section-title">學員管理（${sList.length} 位）</div></div>
+  let html = `<div class="section-header">
+    <div class="section-title">學員管理（${sList.length} 位）</div>
+    <button class="btn btn-sand" onclick="openAddStudent()">+ 新增學員</button>
+  </div>
   <div class="card" style="overflow-x:auto">
     <table class="data-table">
       <thead>
@@ -1559,6 +1589,7 @@ function renderTeacherStudents() {
           <div style="display:flex;gap:6px">
             <button class="btn btn-outline btn-sm" onclick="openStudentDetail('${s.phone}')">詳情</button>
             <button class="btn btn-sage btn-sm" onclick="openBalanceModal('${s.phone}')">儲值/扣款</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.phone}')">刪除</button>
           </div>
         </td>
       </tr>`;
@@ -1859,6 +1890,94 @@ async function applyBalance(phone) {
   } catch(e) { showToast('更新失敗','error'); }
 }
 window.applyBalance = applyBalance;
+
+// ═══════════════════════ ADD / DELETE STUDENT ═══════════════════════
+function openAddStudent() {
+  document.getElementById('as_phone').value = '';
+  document.getElementById('as_email').value = '';
+  document.getElementById('as_name').value = '';
+  document.getElementById('as_balance').value = '0';
+  document.getElementById('addStudentModal').classList.remove('hidden');
+}
+window.openAddStudent = openAddStudent;
+
+async function saveNewStudent() {
+  const phone = document.getElementById('as_phone').value.trim().replace(/\D/g,'');
+  const email = document.getElementById('as_email').value.trim().toLowerCase();
+  const name = document.getElementById('as_name').value.trim();
+  const balance = parseInt(document.getElementById('as_balance').value) || 0;
+  
+  if (!phone || phone.length < 8) {
+    showToast('請輸入有效的手機號碼 (至少 8 碼)', 'error');
+    return;
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailRegex.test(email)) {
+    showToast('請輸入有效的 Email 地址', 'error');
+    return;
+  }
+  if (!name) {
+    showToast('請輸入學員姓名/稱呼', 'error');
+    return;
+  }
+  
+  showToast('建立中...', '');
+  try {
+    const ref = doc(db, 'students', phone);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      showToast('此手機號碼已被註冊！', 'error');
+      return;
+    }
+    
+    const newStudent = {
+      name,
+      email,
+      phone,
+      balance,
+      joined: new Date().toISOString(),
+      notifications: [],
+      avatar: '',
+      hasSetupProfile: true
+    };
+    
+    await setDoc(ref, newStudent);
+    students[phone] = { ...newStudent, phone };
+    closeModal('addStudentModal');
+    showToast('學員建立成功！', 'success');
+    renderTeacherView();
+  } catch(e) {
+    showToast('建立失敗：' + e.message, 'error');
+  }
+}
+window.saveNewStudent = saveNewStudent;
+
+async function deleteStudent(phone) {
+  const s = students[phone]||{};
+  if (!confirm(`確定要刪除學員「${s.name || phone}」嗎？\n這將一併刪除該學員的所有預約與候補紀錄。`)) return;
+  
+  showToast('刪除中...', '');
+  try {
+    await deleteDoc(doc(db, 'students', phone));
+    
+    const sBookings = bookings.filter(b => b.phone === phone);
+    for (const b of sBookings) {
+      await deleteDoc(doc(db, 'bookings', b.id));
+    }
+    
+    const sWaitlists = waitlists.filter(w => w.phone === phone);
+    for (const w of sWaitlists) {
+      await deleteDoc(doc(db, 'waitlists', w.id));
+    }
+    
+    delete students[phone];
+    showToast('學員已刪除', 'success');
+    renderTeacherView();
+  } catch(e) {
+    showToast('刪除失敗：' + e.message, 'error');
+  }
+}
+window.deleteStudent = deleteStudent;
 
 // ═══════════════════════ UTILS ═══════════════════════
 function escHtml(str) {
