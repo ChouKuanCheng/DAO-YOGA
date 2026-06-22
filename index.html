@@ -1196,6 +1196,7 @@ async function openClassModal(classId, dateStr) {
           <div style="display:flex;align-items:center;gap:8px">
             <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'未確認'}</span>
             <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended},'${classId}','${dateStr}')">${b.attended?'取消出席':'確認出席'}</button>
+            <button class="btn btn-danger btn-sm" onclick="teacherCancelBooking('${b.id}','${b.phone}','${classId}','${dateStr}')">刪除</button>
           </div>
         </div>`;
       });
@@ -1616,6 +1617,7 @@ function renderTeacherAttendance() {
         <div style="display:flex;align-items:center;gap:8px">
           <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'✓ 出席':'未確認'}</span>
           <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended})">${b.attended?'取消出席':'確認出席'}</button>
+          <button class="btn btn-danger btn-sm" onclick="teacherCancelBooking('${b.id}','${b.phone}','${b.classId}','${b.date}')">刪除</button>
         </div>
       </div>`;
     });
@@ -1734,6 +1736,50 @@ async function markAttendance(bookingId, val, classId = null, dateStr = null, st
 }
 window.markAttendance = markAttendance;
 
+async function teacherCancelBooking(bookingId, studentPhone, classId, dateStr, refreshStudentPhone = null) {
+  if (!confirm('確定要刪除此預約紀錄嗎？這將會退還該課程費用給學員並自動遞補候補。')) return;
+  
+  showToast('刪除預約中...', '');
+  try {
+    const cls = classes.find(c => c.id === classId);
+    const price = cls?.price || 0;
+    
+    // 1. Delete booking document
+    await deleteDoc(doc(db, 'bookings', bookingId));
+    
+    // 2. Refund student balance
+    const s = students[studentPhone] || {};
+    const newBalance = (s.balance || 0) + price;
+    await updateDoc(doc(db, 'students', studentPhone), { balance: newBalance });
+    
+    if (students[studentPhone]) {
+      students[studentPhone].balance = newBalance;
+    }
+    
+    // 3. Remove booking from local memory
+    bookings = bookings.filter(b => b.id !== bookingId);
+    
+    showToast(`預約已刪除，已退還 $${price} 元至學員帳戶`, 'success');
+    
+    // 4. Promote waitlist
+    await promoteWaitlist(classId, dateStr);
+    
+    // 5. Refresh view and modals
+    if (refreshStudentPhone) {
+      openStudentDetail(refreshStudentPhone);
+    } else {
+      openClassModal(classId, dateStr);
+    }
+    
+    if (document.getElementById('view-teacher').classList.contains('active')) {
+      renderTeacherView();
+    }
+  } catch(e) {
+    showToast('刪除失敗：' + e.message, 'error');
+  }
+}
+window.teacherCancelBooking = teacherCancelBooking;
+
 // ═══════════════════════ CLASS CRUD ═══════════════════════
 function openAddClass(id) {
   document.getElementById('addClassTitle').textContent = id ? '編輯課程' : '新增課程';
@@ -1847,6 +1893,7 @@ function openStudentDetail(phone) {
       <div style="display:flex;align-items:center;gap:8px">
         <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
         <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended},null,null,'${phone}')">${b.attended?'取消出席':'確認出席'}</button>
+        <button class="btn btn-danger btn-sm" onclick="teacherCancelBooking('${b.id}','${phone}','${b.classId}','${b.date}','${phone}')">刪除</button>
       </div>
     </div>`;
   });
