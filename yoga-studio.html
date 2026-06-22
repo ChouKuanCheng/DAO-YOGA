@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑜珈教室報名系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2B3A33;
+    --paper:#EDF0E9;
+    --moss:#5C7A66;
+    --moss-dark:#3F5648;
+    --clay:#C17A56;
+    --amber:#E0A458;
+    --coral:#D26B5C;
+    --white:#FBFAF6;
+    --line:rgba(43,58,51,0.16);
+    --muted:#E2E6DA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Noto Sans TC',-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;
+    color:var(--ink);
+    background:radial-gradient(circle at 18% -10%, #F5F8EF 0%, var(--paper) 55%);
+    min-height:100vh;
+  }
+  .app{padding:24px 16px 64px;}
+  .shell{max-width:880px;margin:0 auto;}
+
+  .top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:22px;}
+  .brand{font-family:'Ma Shan Zheng',cursive;font-size:34px;color:var(--moss-dark);letter-spacing:2px;line-height:1.1;}
+  .brand small{display:block;font-family:'Noto Sans TC',sans-serif;font-size:11px;color:var(--ink);opacity:.5;letter-spacing:3px;font-weight:600;margin-top:2px;}
+
+  .role-switch{display:flex;background:var(--white);border-radius:999px;padding:4px;border:1px solid var(--line);}
+  .role-btn{border:none;background:transparent;padding:9px 20px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;color:var(--ink);opacity:.55;transition:.2s;font-family:inherit;}
+  .role-btn.active{background:var(--moss);color:#fff;opacity:1;}
+
+  .identity-bar{display:flex;justify-content:space-between;align-items:center;background:var(--moss);color:#fff;padding:13px 20px;border-radius:16px;margin-bottom:16px;font-size:13px;font-weight:600;flex-wrap:wrap;gap:8px;}
+  .identity-bar button{background:rgba(255,255,255,.2);border:none;color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:700;}
+
+  .tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:18px;padding-bottom:2px;}
+  .tab-btn{border:1px solid var(--line);background:var(--white);padding:9px 17px;border-radius:12px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;color:var(--ink);opacity:.6;font-family:inherit;}
+  .tab-btn.active{background:var(--ink);color:var(--paper);border-color:var(--ink);opacity:1;}
+
+  .card{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:16px;box-shadow:0 1px 2px rgba(43,58,51,.04),0 10px 26px -16px rgba(43,58,51,.18);}
+  .card h3{font-family:'Ma Shan Zheng',cursive;font-size:23px;color:var(--moss-dark);margin:0 0 14px;font-weight:400;}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:6px;}
+  .stat-card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(43,58,51,.04);}
+  .stat-num{font-size:28px;font-weight:800;color:var(--moss-dark);}
+  .stat-label{font-size:12px;opacity:.6;margin-top:4px;font-weight:600;}
+
+  .wave{display:block;width:100%;height:18px;margin:18px 0;}
+
+  .field{margin-bottom:13px;}
+  .field label{display:block;font-size:12px;opacity:.65;margin-bottom:5px;font-weight:700;}
+  input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-family:inherit;font-size:14px;background:var(--paper);color:var(--ink);}
+  textarea{resize:vertical;min-height:58px;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--moss);outline-offset:1px;}
+
+  .btn{border:none;border-radius:12px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
+  .btn-primary{background:var(--moss);color:#fff;}
+  .btn-primary:disabled,.btn:disabled{background:var(--muted);color:rgba(43,58,51,.45);cursor:not-allowed;}
+  .btn-outline{background:transparent;border:1px solid var(--ink);color:var(--ink);}
+  .btn-danger{background:transparent;color:var(--coral);border:1px solid var(--coral);}
+  .btn-sm{padding:7px 13px;font-size:12px;border-radius:9px;}
+
+  .chip{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;}
+
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .row:last-child{border-bottom:none;}
+
+  .date-header{font-weight:800;font-size:13px;margin:18px 0 8px;display:flex;align-items:center;gap:8px;}
+  .date-header .stub{background:var(--moss);color:#fff;padding:4px 11px;border-radius:8px;font-size:12px;}
+
+  .empty{text-align:center;padding:34px 14px;opacity:.55;font-size:14px;}
+
+  .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 22px;border-radius:999px;font-size:13px;font-weight:600;z-index:80;box-shadow:0 8px 22px rgba(0,0,0,.18);}
+
+  @media (max-width:600px){
+    .brand{font-size:27px;}
+    .card{padding:16px;}
+    .row{flex-direction:column;align-items:stretch;}
+  }
+</style>
+</head>
+<body>
+<div id="root" class="app"><div class="shell"><div class="empty">載入中…</div></div></div>
+
+<script>
+/* ---------- 常數 ---------- */
+const LEVELS = ['入門','初階','中階','進階','全階'];
+const COLOR_OPTIONS = [['moss','苔綠'],['clay','陶土'],['amber','晨光'],['coral','珊瑚'],['ink','墨色']];
+const COLOR_MAP = {moss:'var(--moss)',clay:'var(--clay)',amber:'var(--amber)',coral:'var(--coral)',ink:'var(--ink)'};
+const WAVE_PATH = "M0,12 C16.7,0 33.3,24 50,12 C66.7,0 83.3,24 100,12 C116.7,0 133.3,24 150,12 C166.7,0 183.3,24 200,12 C216.7,0 233.3,24 250,12 C266.7,0 283.3,24 300,12 C316.7,0 333.3,24 350,12 C366.7,0 383.3,24 400,12";
+
+/* ---------- 狀態 ---------- */
+let DB = { courses: [], sessions: [], students: [], registrations: [] };
+let ui = { role: 'student', teacherTab: 'dashboard', studentTab: 'browse', currentStudentId: null, showPast: false, attendanceSessionId: null };
+let toast = null;
+let pendingDeletes = new Set();
+
+/* ---------- 工具 ---------- */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function val(id){ const el = document.getElementById(id); return el ? el.value : ''; }
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function formatDateLabel(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const w = ['日','一','二','三','四','五','六'][d.getDay()];
+  return `${d.getMonth()+1}/${d.getDate()}（${w}）`;
+}
+function groupSessionsByDate(sessions){
+  const map = {};
+  sessions.forEach(s => { (map[s.date] = map[s.date] || []).push(s); });
+  return Object.keys(map).sort().map(date => {
+    const items = map[date].slice().sort((a,b)=> a.time.localeCompare(b.time));
+    return { date, items };
+  });
+}
+function ringSVG(used, total, size){
+  size = size || 64;
+  used = Math.max(0, used||0); total = Math.max(0, total||0);
+  const remaining = Math.max(total - used, 0);
+  const pct = total > 0 ? Math.min(used/total, 1) : 0;
+  const r = size/2 - 6, c = 2*Math.PI*r, dash = c*pct;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0;">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--moss)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${dash} ${c-dash}" transform="rotate(-90 ${size/2} ${size/2})"/>
+    <text x="50%" y="52%" text-anchor="middle" dominant-baseline="central" font-size="${size*0.28}" fill="var(--ink)" font-weight="700" font-family="'Noto Sans TC',sans-serif">${remaining}</text>
+  </svg>`;
+}
+function waveDivider(){ return `<svg class="wave" viewBox="0 0 400 24" preserveAspectRatio="none"><path d="${WAVE_PATH}" stroke="var(--moss)" stroke-opacity="0.35" stroke-width="2" fill="none"/></svg>`; }
+function showToast(msg){ toast = msg; render(); setTimeout(()=>{ toast = null; render(); }, 3000); }
+function getCurrentStudent(){ return DB.students.find(s => s.id === ui.currentStudentId) || null; }
+function toggleOrDelete(key, doDelete){
+  if(pendingDeletes.has(key)){
+    pendingDeletes.delete(key);
+    doDelete();
+  } else {
+    pendingDeletes.add(key);
+    render();
+    setTimeout(()=>{ if(pendingDeletes.has(key)){ pendingDeletes.delete(key); render(); } }, 4000);
+  }
+}
+
+/* ---------- 儲存 ---------- */
+async function loadJSON(key, shared){
+  try{
+    const r = await window.storage.get(key, shared);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function saveJSON(key, value, shared){
+  try{ await window.storage.set(key, JSON.stringify(value), shared); }
+  catch(e){ console.error('storage set failed', key, e); showToast('資料儲存失敗，請檢查網路後再試一次'); }
+}
+function saveCourses(){ saveJSON('yoga_courses', DB.courses, true); }
+function saveSessions(){ saveJSON('yoga_sessions', DB.sessions, true); }
+function saveStudents(){ saveJSON('yoga_students', DB.students, true); }
+function saveRegistrations(){ saveJSON('yoga_registrations', DB.registrations, true); }
+
+async function init(){
+  DB.courses = (await loadJSON('yoga_courses', true)) || [];
+  DB.sessions = (await loadJSON('yoga_sessions', true)) || [];
+  DB.students = (await loadJSON('yoga_students', true)) || [];
+  DB.registrations = (await loadJSON('yoga_registrations', true)) || [];
+  const myId = await loadJSON('yoga_my_profile_id', false);
+  if(myId && DB.students.some(s => s.id === myId)) ui.currentStudentId = myId;
+  render();
+}
+
+/* ---------- 動作：通用 ---------- */
+function setRole(r){ ui.role = r; render(); }
+function setTeacherTab(t){ ui.teacherTab = t; render(); }
+function setStudentTab(t){ ui.studentTab = t; render(); }
+function toggleShowPast(){ ui.showPast = !ui.showPast; render(); }
+function setAttendanceSession(id){ ui.attendanceSessionId = id; render(); }
+
+/* ---------- 動作：課程 ---------- */
+function addCourse(){
+  const name = val('new-course-name').trim();
+  if(!name){ showToast('請輸入課程名稱'); return; }
+  const level = val('new-course-level');
+  const duration = parseInt(val('new-course-duration')) || 60;
+  const color = val('new-course-color') || 'moss';
+  const desc = val('new-course-desc').trim();
+  DB.courses.push({ id: genId(), name, level, duration, color, desc });
+  saveCourses();
+  showToast('已新增課程');
+  render();
+}
+function deleteCourse(id){
+  toggleOrDelete('course-'+id, () => {
+    if(DB.sessions.some(s => s.courseId === id)){ showToast('此課程仍有已排定的場次，請先刪除相關場次'); return; }
+    DB.courses = DB.courses.filter(c => c.id !== id);
+    saveCourses();
+    render();
+  });
+}
+
+/* ---------- 動作：場次 ---------- */
+function addSession(){
+  const courseId = val('new-session-course');
+  const date = val('new-session-date');
+  const time = val('new-session-time');
+  if(!courseId){ showToast('請選擇課程'); return; }
+  if(!date || !time){ showToast('請選擇日期與時間'); return; }
+  const teacher = val('new-session-teacher').trim() || '未指定';
+  const capacity = parseInt(val('new-session-capacity')) || 10;
+  DB.sessions.push({ id: genId(), courseId, date, time, teacher, capacity, registeredIds: [] });
+  saveSessions();
+  showToast('已新增課程場次');
+  render();
+}
+function deleteSession(id){
+  toggleOrDelete('session-'+id, () => {
+    const regCount = DB.registrations.filter(r => r.sessionId === id).length;
+    DB.sessions = DB.sessions.filter(s => s.id !== id);
+    DB.registrations = DB.registrations.filter(r => r.sessionId !== id);
+    saveSessions(); saveRegistrations();
+    showToast(regCount > 0 ? `已刪除課程，並移除 ${regCount} 筆報名紀錄` : '已刪除課程');
+    render();
+  });
+}
+
+/* ---------- 動作：學生名單 ---------- */
+function addStudentByTeacher(){
+  const name = val('new-student-name').trim();
+  if(!name){ showToast('請輸入學生姓名'); return; }
+  const phone = val('new-student-phone').trim();
+  if(phone && DB.students.some(s => s.phone === phone)){ showToast('此電話號碼已存在'); return; }
+  const initial = parseInt(val('new-student-initial')) || 0;
+  DB.students.push({ id: genId(), name, phone, totalClasses: initial, usedClasses: 0, joinDate: todayStr() });
+  saveStudents();
+  showToast('已新增學生');
+  render();
+}
+function deleteStudent(id){
+  toggleOrDelete('student-'+id, () => {
+    DB.sessions = DB.sessions.map(s => ({ ...s, registeredIds: s.registeredIds.filter(sid => sid !== id) }));
+    DB.registrations = DB.registrations.filter(r => r.studentId !== id);
+    DB.students = DB.students.filter(s => s.id !== id);
+    saveSessions(); saveRegistrations(); saveStudents();
+    if(ui.currentStudentId === id){ ui.currentStudentId = null; saveJSON('yoga_my_profile_id', null, false); }
+    render();
+  });
+}
+function addPackageToStudent(id){
+  const n = parseInt(val('pkg-'+id)) || 0;
+  if(n <= 0){ showToast('請輸入要新增的堂數'); return; }
+  const student = DB.students.find(s => s.id === id);
+  if(!student) return;
+  student.totalClasses = (student.totalClasses||0) + n;
+  saveStudents();
+  showToast(`已為 ${student.name} 新增 ${n} 堂`);
+  render();
+}
+
+/* ---------- 動作：出席 ---------- */
+function toggleCheckIn(sessionId, studentId){
+  const reg = DB.registrations.find(r => r.sessionId === sessionId && r.studentId === studentId);
+  if(!reg) return;
+  const student = DB.students.find(s => s.id === studentId);
+  if(!reg.checkedIn){
+    reg.checkedIn = true;
+    if(student) student.usedClasses = (student.usedClasses||0) + 1;
+  } else {
+    reg.checkedIn = false;
+    if(student) student.usedClasses = Math.max(0, (student.usedClasses||0) - 1);
+  }
+  saveRegistrations(); saveStudents();
+  render();
+}
+
+/* ---------- 動作：學生身份 / 報名 ---------- */
+function identifyStudent(){
+  const phone = val('id-phone').trim();
+  const name = val('id-name').trim();
+  if(!phone){ showToast('請輸入電話號碼'); return; }
+  let student = DB.students.find(s => s.phone === phone);
+  if(!student){
+    if(!name){ showToast('首次使用請填寫姓名'); return; }
+    student = { id: genId(), name, phone, totalClasses: 0, usedClasses: 0, joinDate: todayStr() };
+    DB.students.push(student);
+    saveStudents();
+  }
+  ui.currentStudentId = student.id;
+  saveJSON('yoga_my_profile_id', student.id, false);
+  ui.studentTab = 'browse';
+  render();
+}
+function switchIdentity(){
+  ui.currentStudentId = null;
+  saveJSON('yoga_my_profile_id', null, false);
+  render();
+}
+function registerSession(sessionId){
+  const session = DB.sessions.find(s => s.id === sessionId);
+  const student = getCurrentStudent();
+  if(!session || !student) return;
+  if(session.registeredIds.includes(student.id)){ showToast('已經報名過囉'); return; }
+  if(session.registeredIds.length >= session.capacity){ showToast('此堂課已額滿'); return; }
+  session.registeredIds.push(student.id);
+  DB.registrations.push({ id: genId(), sessionId, studentId: student.id, registeredAt: new Date().toISOString(), checkedIn: false });
+  saveSessions(); saveRegistrations();
+  showToast('報名成功！');
+  render();
+}
+function cancelRegistration(sessionId){
+  const session = DB.sessions.find(s => s.id === sessionId);
+  const student = getCurrentStudent();
+  if(!session || !student) return;
+  session.registeredIds = session.registeredIds.filter(id => id !== student.id);
+  DB.registrations = DB.registrations.filter(r => !(r.sessionId === sessionId && r.studentId === student.id));
+  saveSessions(); saveRegistrations();
+  showToast('已取消報名');
+  render();
+}
+
+/* ---------- 畫面：共用 ---------- */
+function render(){ document.getElementById('root').innerHTML = renderApp(); }
+function renderApp(){
+  return `<div class="shell">
+    ${renderToast()}
+    ${renderHeader()}
+    ${ui.role === 'teacher' ? renderTeacherView() : renderStudentView()}
+  </div>`;
+}
+function renderToast(){ return toast ? `<div class="toast">${esc(toast)}</div>` : ''; }
+function renderHeader(){
+  return `<div class="top-bar">
+    <div class="brand">瑜珈教室<small>YOGA STUDIO · 報名系統</small></div>
+    <div class="role-switch">
+      <button class="role-btn ${ui.role==='student'?'active':''}" onclick="setRole('student')">學生</button>
+      <button class="role-btn ${ui.role==='teacher'?'active':''}" onclick="setRole('teacher')">教師</button>
+    </div>
+  </div>`;
+}
+function renderTabs(tabs, current, setterName){
+  return `<div class="tabs">${tabs.map(([key,label]) => `<button class="tab-btn ${current===key?'active':''}" onclick="${setterName}('${key}')">${label}</button>`).join('')}</div>`;
+}
+
+/* ---------- 畫面：教師 ---------- */
+function renderTeacherView(){
+  const tabs = [['dashboard','總覽'],['courses','課程設定'],['sessions','排課管理'],['roster','學生名單'],['attendance','出席簽到']];
+  let panel = '';
+  if(ui.teacherTab === 'dashboard') panel = renderDashboard();
+  else if(ui.teacherTab === 'courses') panel = renderCoursesPanel();
+  else if(ui.teacherTab === 'sessions') panel = renderSessionsPanel();
+  else if(ui.teacherTab === 'roster') panel = renderRosterPanel();
+  else if(ui.teacherTab === 'attendance') panel = renderAttendancePanel();
+  return renderTabs(tabs, ui.teacherTab, 'setTeacherTab') + panel;
+}
+
+function renderDashboard(){
+  const today = todayStr();
+  const in7 = new Date(); in7.setDate(in7.getDate()+7);
+  const in7str = in7.toISOString().slice(0,10);
+  const upcoming7 = DB.sessions.filter(s => s.date >= today && s.date <= in7str);
+  const regCount = upcoming7.reduce((sum,s) => sum + s.registeredIds.length, 0);
+  const totalRemaining = DB.students.reduce((sum,s) => sum + Math.max((s.totalClasses||0)-(s.usedClasses||0),0), 0);
+  const stats = [
+    [DB.students.length, '學生總數'],
+    [upcoming7.length, '未來7天課程'],
+    [regCount, '未來7天報名人次'],
+    [totalRemaining, '學生剩餘堂數合計']
+  ];
+  const nextSessions = DB.sessions.filter(s => s.date >= today)
+    .slice().sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+  const rows = nextSessions.map(s => {
+    const course = DB.courses.find(c => c.id === s.courseId);
+    const full = s.registeredIds.length >= s.capacity;
+    return `<div class="row">
+      <div><strong>${formatDateLabel(s.date)} ${esc(s.time)}</strong><span style="margin-left:8px;opacity:.7;">${esc(course?course.name:'(已刪除課程)')}</span></div>
+      <span class="chip" style="background:${full?'var(--coral)':'var(--moss)'}">${s.registeredIds.length}/${s.capacity}</span>
+    </div>`;
+  }).join('');
+  return `
+  <div class="stat-grid">${stats.map(([n,l]) => `<div class="stat-card"><div class="stat-num">${n}</div><div class="stat-label">${l}</div></div>`).join('')}</div>
+  ${waveDivider()}
+  <div class="card"><h3>近期課程</h3>${nextSessions.length ? rows : '<div class="empty">未來7天尚無排定課程</div>'}</div>`;
+}
+
+function renderCoursesPanel(){
+  return `
+  <div class="card">
+    <h3>新增課程種類</h3>
+    <div class="field"><label>課程名稱</label><input id="new-course-name" type="text" placeholder="例如：哈達瑜珈"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field"><label>難易度</label><select id="new-course-level">${LEVELS.map(l => `<option value="${l}">${l}</option>`).join('')}</select></div>
+      <div class="field"><label>時長（分鐘）</label><input id="new-course-duration" type="number" value="60" min="15"></div>
+    </div>
+    <div class="field"><label>標籤色</label><select id="new-course-color">${COLOR_OPTIONS.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+    <div class="field"><label>課程說明（選填）</label><textarea id="new-course-desc" placeholder="課程特色、適合對象..."></textarea></div>
+    <button class="btn btn-primary" onclick="addCourse()">新增課程</button>
+  </div>
+  <div class="card">
+    <h3>目前課程</h3>
+    ${DB.courses.length ? DB.courses.map(renderCourseRow).join('') : '<div class="empty">尚未建立任何課程，從上方新增第一堂課開始吧</div>'}
+  </div>`;
+}
+function renderCourseRow(c){
+  const deleteLabel = pendingDeletes.has('course-'+c.id) ? '確定刪除？' : '刪除';
+  return `<div class="row">
+    <div>
+      <span class="chip" style="background:${COLOR_MAP[c.color]||'var(--ink)'}">${esc(c.level)}</span>
+      <strong style="margin-left:6px;">${esc(c.name)}</strong>
+      <span style="opacity:.6;font-size:13px;margin-left:8px;">${c.duration}分鐘</span>
+      ${c.desc ? `<div style="font-size:12px;opacity:.6;margin-top:4px;">${esc(c.desc)}</div>` : ''}
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">${deleteLabel}</button>
+  </div>`;
+}
+
+function renderSessionsPanel(){
+  if(DB.courses.length === 0){
+    return `<div class="card">
+      <div class="empty">請先到「課程設定」新增課程種類，才能安排場次</div>
+      <div style="text-align:center;"><button class="btn btn-primary" onclick="setTeacherTab('courses')">前往新增課程</button></div>
+    </div>`;
+  }
+  const courseOptions = DB.courses.map(c => `<option value="${c.id}">${esc(c.name)}（${esc(c.level)}）</option>`).join('');
+  const list = DB.sessions.filter(s => ui.showPast ? true : s.date >= todayStr());
+  const groups = groupSessionsByDate(list);
+  const groupsHtml = groups.map(g => `<div class="date-header"><span class="stub">${formatDateLabel(g.date)}</span></div>${g.items.map(renderTeacherSessionRow).join('')}`).join('');
+  return `
+  <div class="card">
+    <h3>新增課程場次</h3>
+    <div class="field"><label>課程</label><select id="new-session-course">${courseOptions}</select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field"><label>日期</label><input id="new-session-date" type="date"></div>
+      <div class="field"><label>時間</label><input id="new-session-time" type="time"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field"><label>授課教師</label><input id="new-session-teacher" type="text" placeholder="教師姓名"></div>
+      <div class="field"><label>名額上限</label><input id="new-session-capacity" type="number" value="10" min="1"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addSession()">新增場次</button>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <h3 style="margin:0;">課程場次</h3>
+      <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+        <input type="checkbox" style="width:auto;" ${ui.showPast?'checked':''} onchange="toggleShowPast()">顯示已結束課程
+      </label>
+    </div>
+    ${groups.length ? groupsHtml : '<div class="empty">目前没有排定的課程</div>'}
+  </div>`;
+}
+function renderTeacherSessionRow(s){
+  const course = DB.courses.find(c => c.id === s.courseId) || { name:'(已刪除課程)', level:'', color:'ink' };
+  const names = s.registeredIds.map(id => { const st = DB.students.find(x=>x.id===id); return st ? st.name : '未知學生'; }).join('、') || '尚無報名';
+  const full = s.registeredIds.length >= s.capacity;
+  const deleteLabel = pendingDeletes.has('session-'+s.id) ? '確定刪除？' : '刪除';
+  return `<div class="row" style="flex-direction:column;align-items:stretch;gap:6px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <span class="chip" style="background:${COLOR_MAP[course.color]||'var(--ink)'}">${esc(course.level)}</span>
+        <strong style="margin-left:6px;">${esc(course.name)}</strong>
+        <span style="opacity:.6;font-size:13px;margin-left:8px;">${esc(s.time)}．${esc(s.teacher)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="chip" style="background:${full?'var(--coral)':'var(--moss)'}">${s.registeredIds.length}/${s.capacity}</span>
+        <button class="btn btn-danger btn-sm" onclick="deleteSession('${s.id}')">${deleteLabel}</button>
+      </div>
+    </div>
+    <div style="font-size:12px;opacity:.6;">報名：${esc(names)}</div>
+  </div>`;
+}
+
+function renderRosterPanel(){
+  return `
+  <div class="card">
+    <h3>新增學生</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="field"><label>姓名</label><input id="new-student-name" type="text" placeholder="學生姓名"></div>
+      <div class="field"><label>電話</label><input id="new-student-phone" type="text" placeholder="供學生登入查詢"></div>
+    </div>
+    <div class="field"><label>初始堂數</label><input id="new-student-initial" type="number" value="0" min="0"></div>
+    <button class="btn btn-primary" onclick="addStudentByTeacher()">新增學生</button>
+  </div>
+  <div class="card">
+    <h3>學生名單（共 ${DB.students.length} 位）</h3>
+    ${DB.students.length ? DB.students.map(renderStudentRosterRow).join('') : '<div class="empty">尚未有任何學生資料</div>'}
+  </div>`;
+}
+function renderStudentRosterRow(s){
+  const deleteLabel = pendingDeletes.has('student-'+s.id) ? '確定刪除？' : '刪除';
+  return `<div class="row" style="align-items:center;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      ${ringSVG(s.usedClasses||0, s.totalClasses||0, 52)}
+      <div>
+        <strong>${esc(s.name)}</strong>
+        <div style="font-size:12px;opacity:.6;">${esc(s.phone||'未留電話')}．加入於 ${esc(s.joinDate||'')}</div>
+        <div style="font-size:12px;opacity:.6;">共 ${s.totalClasses||0} 堂．已用 ${s.usedClasses||0} 堂</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <input id="pkg-${s.id}" type="number" min="1" placeholder="堂數" style="width:72px;">
+      <button class="btn btn-outline btn-sm" onclick="addPackageToStudent('${s.id}')">儲值</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')">${deleteLabel}</button>
+    </div>
+  </div>`;
+}
+
+function renderAttendancePanel(){
+  if(DB.sessions.length === 0){
+    return `<div class="card"><div class="empty">尚未排定任何課程，請先到「排課管理」新增場次</div></div>`;
+  }
+  if(!ui.attendanceSessionId || !DB.sessions.some(s => s.id === ui.attendanceSessionId)){
+    const today = todayStr();
+    const sorted = DB.sessions.slice().sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    const candidate = sorted.find(s => s.date >= today) || sorted[sorted.length-1];
+    ui.attendanceSessionId = candidate ? candidate.id : null;
+  }
+  const sorted = DB.sessions.slice().sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  const options = sorted.map(s => {
+    const course = DB.courses.find(c => c.id === s.courseId);
+    return `<option value="${s.id}" ${s.id===ui.attendanceSessionId?'selected':''}>${formatDateLabel(s.date)} ${esc(s.time)}．${esc(course?course.name:'(已刪除課程)')}</option>`;
+  }).join('');
+  const session = DB.sessions.find(s => s.id === ui.attendanceSessionId);
+  const rows = session ? session.registeredIds.map(sid => renderAttendanceRow(session, sid)).join('') : '';
+  return `
+  <div class="card"><h3>選擇課程場次</h3><select onchange="setAttendanceSession(this.value)">${options}</select></div>
+  <div class="card"><h3>簽到名單</h3>${session && session.registeredIds.length>0 ? rows : '<div class="empty">尚無學生報名此堂課</div>'}</div>`;
+}
+function renderAttendanceRow(session, studentId){
+  const student = DB.students.find(s => s.id === studentId);
+  const reg = DB.registrations.find(r => r.sessionId === session.id && r.studentId === studentId);
+  if(!student || !reg) return '';
+  const remaining = Math.max((student.totalClasses||0)-(student.usedClasses||0),0);
+  return `<div class="row" style="align-items:center;cursor:pointer;" onclick="toggleCheckIn('${session.id}','${studentId}')">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="width:22px;height:22px;border-radius:6px;border:2px solid var(--moss);display:inline-flex;align-items:center;justify-content:center;background:${reg.checkedIn?'var(--moss)':'transparent'};color:#fff;font-size:13px;flex-shrink:0;">${reg.checkedIn?'✓':''}</span>
+      <strong>${esc(student.name)}</strong>
+      <span style="font-size:12px;opacity:.6;">剩餘 ${remaining} 堂</span>
+    </div>
+    <span style="font-size:12px;opacity:.6;">${reg.checkedIn?'已簽到':'尚未簽到'}</span>
+  </div>`;
+}
+
+/* ---------- 畫面：學生 ---------- */
+function renderStudentView(){
+  if(!ui.currentStudentId) return renderIdentifyPanel();
+  const student = getCurrentStudent();
+  if(!student){ ui.currentStudentId = null; return renderIdentifyPanel(); }
+  const tabs = [['browse','課表報名'],['mine','我的紀錄']];
+  let panel = ui.studentTab === 'mine' ? renderMinePanel(student) : renderBrowsePanel(student);
+  return renderIdentityBar(student) + renderTabs(tabs, ui.studentTab, 'setStudentTab') + panel;
+}
+function renderIdentifyPanel(){
+  return `<div class="card">
+    <h3>學生報名</h3>
+    <p style="font-size:13px;opacity:.7;margin-top:-6px;">輸入電話號碼開始報名；若是第一次使用，請同時填寫姓名建立資料。</p>
+    <div class="field"><label>電話號碼</label><input id="id-phone" type="text" placeholder="例如：0912345678"></div>
+    <div class="field"><label>姓名（首次使用請填寫）</label><input id="id-name" type="text" placeholder="您的姓名"></div>
+    <button class="btn btn-primary" onclick="identifyStudent()">開始報名</button>
+  </div>`;
+}
+function renderIdentityBar(student){
+  const remaining = Math.max((student.totalClasses||0)-(student.usedClasses||0),0);
+  return `<div class="identity-bar">
+    <span>目前身份：${esc(student.name)}．剩餘 ${remaining} 堂</span>
+    <button onclick="switchIdentity()">切換身份</button>
+  </div>`;
+}
+function renderBrowsePanel(student){
+  const list = DB.sessions.filter(s => s.date >= todayStr());
+  const groups = groupSessionsByDate(list);
+  const html = groups.map(g => `<div class="date-header"><span class="stub">${formatDateLabel(g.date)}</span></div>${g.items.map(s => renderStudentSessionRow(s, student)).join('')}`).join('');
+  return `<div class="card"><h3>課表 / 報名</h3>${groups.length ? html : '<div class="empty">目前没有排定的課程，請稍後再來看看</div>'}</div>`;
+}
+function renderStudentSessionRow(s, student){
+  const course = DB.courses.find(c => c.id === s.courseId) || { name:'(課程已下架)', level:'', color:'ink', duration:60 };
+  const remaining = s.capacity - s.registeredIds.length;
+  const isRegistered = s.registeredIds.includes(student.id);
+  const studentRemaining = Math.max((student.totalClasses||0)-(student.usedClasses||0),0);
+  let actionBtn;
+  if(isRegistered) actionBtn = `<button class="btn btn-outline btn-sm" onclick="cancelRegistration('${s.id}')">取消報名</button>`;
+  else if(remaining <= 0) actionBtn = `<button class="btn btn-sm" disabled>已額滿</button>`;
+  else if(studentRemaining <= 0) actionBtn = `<button class="btn btn-sm" disabled>堂數不足</button>`;
+  else actionBtn = `<button class="btn btn-primary btn-sm" onclick="registerSession('${s.id}')">報名</button>`;
+  return `<div class="row">
+    <div>
+      <span class="chip" style="background:${COLOR_MAP[course.color]||'var(--ink)'}">${esc(course.level)}</span>
+      <strong style="margin-left:6px;">${esc(course.name)}</strong>
+      <div style="font-size:12px;opacity:.6;margin-top:4px;">${esc(s.time)}．${esc(s.teacher)}．${course.duration||60}分鐘</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+      <span class="chip" style="background:${remaining<=0?'var(--coral)':'var(--moss)'}">${remaining<=0?'已額滿':'剩餘 '+remaining+' 位'}</span>
+      ${actionBtn}
+    </div>
+  </div>`;
+}
+function renderMinePanel(student){
+  const remaining = Math.max((student.totalClasses||0)-(student.usedClasses||0),0);
+  const myRegs = DB.registrations.filter(r => r.studentId === student.id)
+    .map(r => ({ ...r, session: DB.sessions.find(s => s.id === r.sessionId) }))
+    .filter(r => r.session);
+  const today = todayStr();
+  const upcoming = myRegs.filter(r => r.session.date >= today).sort((a,b) => (a.session.date+a.session.time).localeCompare(b.session.date+b.session.time));
+  const past = myRegs.filter(r => r.session.date < today).sort((a,b) => (b.session.date+b.session.time).localeCompare(a.session.date+a.session.time));
+  function regRow(r, showCancel){
+    const course = DB.courses.find(c => c.id === r.session.courseId) || { name:'(課程已下架)' };
+    return `<div class="row">
+      <div><strong>${formatDateLabel(r.session.date)} ${esc(r.session.time)}</strong><span style="margin-left:8px;opacity:.7;">${esc(course.name)}</span></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="chip" style="background:${r.checkedIn?'var(--moss)':'var(--muted)'};color:${r.checkedIn?'#fff':'var(--ink)'};">${r.checkedIn?'已簽到':'未簽到'}</span>
+        ${showCancel ? `<button class="btn btn-outline btn-sm" onclick="cancelRegistration('${r.session.id}')">取消</button>` : ''}
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="card" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+    ${ringSVG(student.usedClasses||0, student.totalClasses||0, 72)}
+    <div>
+      <h3 style="margin-bottom:6px;">${esc(student.name)}</h3>
+      <div style="font-size:13px;opacity:.7;">${esc(student.phone||'')}</div>
+      <div style="font-size:13px;opacity:.7;margin-top:4px;">共 ${student.totalClasses||0} 堂．已用 ${student.usedClasses||0} 堂．剩餘 ${remaining} 堂</div>
+      <div style="font-size:12px;opacity:.5;margin-top:4px;">加入於 ${esc(student.joinDate||'')}</div>
+    </div>
+  </div>
+  <div class="card"><h3>即將上課</h3>${upcoming.length ? upcoming.map(r=>regRow(r,true)).join('') : '<div class="empty">目前没有預約的課程，到「課表報名」看看吧</div>'}</div>
+  <div class="card"><h3>歷史紀錄</h3>${past.length ? past.map(r=>regRow(r,false)).join('') : '<div class="empty">尚無上課紀錄</div>'}</div>`;
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

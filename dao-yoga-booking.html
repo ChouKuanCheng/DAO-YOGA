@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAO YOGA 報名系統</title>
+<style>
+  :root {
+    --sand: #C4A882;
+    --sand-light: #E8D9C4;
+    --sand-dark: #8A6E50;
+    --slate: #6E7E9A;
+    --slate-light: #B8C4D4;
+    --slate-dark: #3E4E6A;
+    --sage: #7A9068;
+    --sage-light: #C4D4B8;
+    --sage-dark: #4A6040;
+    --bg: #F4F0EA;
+    --bg-card: #FDFBF8;
+    --text: #2C2820;
+    --text-muted: #7A7268;
+    --border: rgba(44,40,32,0.12);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Helvetica Neue', 'PingFang TC', 'Microsoft JhengHei', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font-size: 18px; font-weight: 700; letter-spacing: 3px; color: var(--text); }
+  .logo span { color: var(--sand); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .tab-btn { padding: 6px 16px; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 13px; cursor: pointer; color: var(--text-muted); font-family: inherit; transition: all 0.2s; }
+  .tab-btn.active { background: var(--sand-light); color: var(--sand-dark); border-color: var(--sand); font-weight: 500; }
+  .tab-btn:hover:not(.active) { background: var(--bg); }
+
+  /* VIEWS */
+  .view { display: none; padding: 24px; max-width: 1100px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+  /* STATS */
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+  .stat-num { font-size: 28px; font-weight: 700; color: var(--sand-dark); }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* SCHEDULE TABLE */
+  .schedule-table { width: 100%; border-collapse: collapse; }
+  .schedule-table th { background: var(--bg); padding: 10px 8px; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: center; border: 1px solid var(--border); }
+  .schedule-table td { border: 1px solid var(--border); padding: 4px; vertical-align: top; min-height: 60px; min-width: 120px; }
+  .class-cell { border-radius: 8px; padding: 8px; margin: 2px; cursor: pointer; transition: opacity 0.2s; }
+  .class-cell:hover { opacity: 0.85; }
+  .class-cell.sand { background: var(--sand-light); border-left: 3px solid var(--sand); }
+  .class-cell.slate { background: var(--slate-light); border-left: 3px solid var(--slate); }
+  .class-cell.sage { background: #D4E4C8; border-left: 3px solid var(--sage); }
+  .class-cell .class-time { font-size: 10px; color: var(--text-muted); }
+  .class-cell .class-name { font-size: 12px; font-weight: 600; margin: 2px 0; }
+  .class-cell .class-info { font-size: 10px; color: var(--text-muted); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(44,40,32,0.4); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.hidden { display: none; }
+  .modal { background: var(--bg-card); border-radius: var(--radius); padding: 28px; width: 100%; max-width: 460px; position: relative; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); line-height: 1; }
+
+  /* FORMS */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-muted); }
+  .form-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); font-family: inherit; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: var(--sand); }
+  select.form-input { cursor: pointer; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; border: 1px solid transparent; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .btn-sand { background: var(--sand); color: white; border-color: var(--sand-dark); }
+  .btn-sand:hover { background: var(--sand-dark); }
+  .btn-slate { background: var(--slate); color: white; border-color: var(--slate-dark); }
+  .btn-slate:hover { background: var(--slate-dark); }
+  .btn-sage { background: var(--sage); color: white; border-color: var(--sage-dark); }
+  .btn-sage:hover { background: var(--sage-dark); }
+  .btn-outline { background: none; border-color: var(--border); color: var(--text-muted); }
+  .btn-outline:hover { background: var(--bg); border-color: var(--sand); color: var(--sand-dark); }
+  .btn-danger { background: #c0392b; color: white; border-color: #922b21; }
+  .btn-danger:hover { background: #922b21; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* TAGS / BADGES */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-sand { background: var(--sand-light); color: var(--sand-dark); }
+  .badge-slate { background: var(--slate-light); color: var(--slate-dark); }
+  .badge-sage { background: var(--sage-light); color: var(--sage-dark); }
+  .badge-red { background: #FADBD8; color: #922B21; }
+  .badge-green { background: #D5F5E3; color: #1E8449; }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { padding: 10px 12px; font-size: 12px; font-weight: 500; color: var(--text-muted); text-align: left; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 12px 12px; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg); }
+
+  /* LOGIN */
+  .login-wrap { min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px; width: 100%; max-width: 380px; text-align: center; }
+  .login-logo { font-size: 22px; font-weight: 700; letter-spacing: 4px; color: var(--sand-dark); margin-bottom: 6px; }
+  .login-sub { font-size: 12px; color: var(--text-muted); letter-spacing: 2px; margin-bottom: 28px; }
+
+  /* ROSTER */
+  .roster-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .roster-item:last-child { border-bottom: none; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #1E8449; }
+  .toast.error { background: #922B21; }
+
+  /* MEMBERSHIP CARDS */
+  .membership-card { border-radius: 12px; padding: 16px; color: white; }
+  .mc-sand { background: linear-gradient(135deg, var(--sand), var(--sand-dark)); }
+  .mc-slate { background: linear-gradient(135deg, var(--slate), var(--slate-dark)); }
+  .mc-sage { background: linear-gradient(135deg, var(--sage), var(--sage-dark)); }
+  .mc-title { font-size: 13px; opacity: 0.85; }
+  .mc-num { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .mc-sub { font-size: 11px; opacity: 0.75; }
+
+  /* PILL NAV */
+  .pill-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+  .pill { padding: 6px 14px; border-radius: 20px; font-size: 13px; border: 1px solid var(--border); background: none; cursor: pointer; font-family: inherit; color: var(--text-muted); transition: all 0.15s; }
+  .pill.active { background: var(--sand); color: white; border-color: var(--sand-dark); }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-size: 16px; font-weight: 600; }
+
+  /* WEEK NAV */
+  .week-nav { display: flex; align-items: center; gap: 12px; }
+  .week-label { font-size: 14px; font-weight: 500; min-width: 120px; text-align: center; }
+
+  .empty-state { text-align: center; padding: 40px; color: var(--text-muted); font-size: 14px; }
+
+  /* STUDENT PROFILE */
+  .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--sand-light); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--sand-dark); flex-shrink: 0; }
+
+  @media (max-width: 700px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .schedule-table { font-size: 11px; }
+    .class-cell .class-name { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">DAO <span>YOGA</span></div>
+  <div class="nav-tabs" id="mainNav" style="display:none">
+    <button class="tab-btn active" onclick="showView('schedule')">課表</button>
+    <button class="tab-btn" id="studentTabBtn" onclick="showView('student')">我的預約</button>
+    <button class="tab-btn" id="teacherTabBtn" onclick="showView('teacher')">教師管理</button>
+  </div>
+  <div id="headerRight">
+    <span id="userInfo" style="font-size:13px;color:var(--text-muted);"></span>
+    <button id="logoutBtn" class="btn btn-outline btn-sm" onclick="logout()" style="display:none;margin-left:10px">登出</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ========== LOGIN VIEW ========== -->
+<div id="view-login" class="view active" style="padding:0">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">DAO YOGA</div>
+      <div class="login-sub">BREATH · FLOW · BALANCE</div>
+      <div id="loginStudentForm">
+        <div class="form-group" style="text-align:left">
+          <label class="form-label">手機號碼</label>
+          <input class="form-input" id="loginPhone" type="tel" placeholder="0912-345-678" onkeydown="if(event.key==='Enter')loginStudent()">
+        </div>
+        <button class="btn btn-sand btn-full" onclick="loginStudent()">學生登入</button>
+        <div style="margin:16px 0;text-align:center;color:var(--text-muted);font-size:12px">── 或 ──</div>
+        <button class="btn btn-outline btn-full" onclick="showTeacherLogin()">教師登入</button>
+      </div>
+      <div id="loginTeacherForm" style="display:none">
+        <div class="form-group" style="text-align:left">
+          <label class="form-label">教師 PIN 碼</label>
+          <input class="form-input" id="loginPin" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')loginTeacher()">
+        </div>
+        <button class="btn btn-slate btn-full" onclick="loginTeacher()">教師登入</button>
+        <div style="margin:12px 0;text-align:center">
+          <button class="btn btn-outline btn-sm" onclick="showStudentLogin()">← 返回學生登入</button>
+        </div>
+      </div>
+      <div style="margin-top:20px;font-size:11px;color:var(--text-muted)">首次使用請直接輸入手機號碼，系統將自動建立帳號</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SCHEDULE VIEW ========== -->
+<div id="view-schedule" class="view">
+  <div class="section-header">
+    <div class="section-title">本週課表</div>
+    <div class="week-nav">
+      <button class="btn btn-outline btn-sm" onclick="changeWeek(-1)">← 上週</button>
+      <span class="week-label" id="weekLabel"></span>
+      <button class="btn btn-outline btn-sm" onclick="changeWeek(1)">下週 →</button>
+    </div>
+  </div>
+  <div class="card" style="overflow-x:auto">
+    <table class="schedule-table" id="scheduleTable"></table>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+    <span style="font-size:12px;color:var(--text-muted)">
+      <span style="display:inline-block;width:12px;height:12px;background:var(--sand-light);border-radius:3px;vertical-align:middle;margin-right:4px"></span>高雄班
+    </span>
+    <span style="font-size:12px;color:var(--text-muted)">
+      <span style="display:inline-block;width:12px;height:12px;background:var(--slate-light);border-radius:3px;vertical-align:middle;margin-right:4px"></span>台南班
+    </span>
+    <span style="font-size:12px;color:var(--text-muted)">
+      <span style="display:inline-block;width:12px;height:12px;background:#D4E4C8;border-radius:3px;vertical-align:middle;margin-right:4px"></span>特殊課程
+    </span>
+  </div>
+</div>
+
+<!-- ========== STUDENT VIEW ========== -->
+<div id="view-student" class="view">
+  <div id="studentContent"></div>
+</div>
+
+<!-- ========== TEACHER VIEW ========== -->
+<div id="view-teacher" class="view">
+  <div class="pill-nav">
+    <button class="pill active" onclick="teacherTab('dashboard')">總覽</button>
+    <button class="pill" onclick="teacherTab('classes')">課程管理</button>
+    <button class="pill" onclick="teacherTab('students')">學員管理</button>
+    <button class="pill" onclick="teacherTab('attendance')">出席記錄</button>
+  </div>
+  <div id="teacherContent"></div>
+</div>
+
+<!-- ========== MODAL: CLASS DETAIL ========== -->
+<div class="modal-overlay hidden" id="classModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('classModal')">✕</button>
+    <div id="classModalContent"></div>
+  </div>
+</div>
+
+<!-- ========== MODAL: ADD CLASS ========== -->
+<div class="modal-overlay hidden" id="addClassModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addClassModal')">✕</button>
+    <div class="modal-title" id="addClassTitle">新增課程</div>
+    <div class="form-group">
+      <label class="form-label">課程名稱</label>
+      <select class="form-input" id="ac_name">
+        <option>手平衡&倒立</option>
+        <option>深度延展</option>
+        <option>手倒立初階</option>
+        <option>手倒立中階</option>
+        <option>哈達瑜珈</option>
+        <option>功能性瑜珈</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">星期</label>
+        <select class="form-input" id="ac_day">
+          <option value="1">週一</option><option value="2">週二</option><option value="3">週三</option>
+          <option value="4">週四</option><option value="6">週六</option><option value="0">週日</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">地點</label>
+        <select class="form-input" id="ac_location">
+          <option>高雄班</option><option>台南班</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">開始時間</label>
+        <input class="form-input" type="time" id="ac_start">
+      </div>
+      <div class="form-group">
+        <label class="form-label">結束時間</label>
+        <input class="form-input" type="time" id="ac_end">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">人數上限</label>
+      <input class="form-input" type="number" id="ac_capacity" value="15" min="1" max="50">
+    </div>
+    <input type="hidden" id="ac_editId">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-sand btn-full" onclick="saveClass()">儲存課程</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL: STUDENT DETAIL ========== -->
+<div class="modal-overlay hidden" id="studentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('studentModal')">✕</button>
+    <div id="studentModalContent"></div>
+  </div>
+</div>
+
+<!-- ========== MODAL: ADD CREDITS ========== -->
+<div class="modal-overlay hidden" id="creditsModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('creditsModal')">✕</button>
+    <div class="modal-title">調整堂數</div>
+    <div id="creditsModalContent"></div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA LAYER ====================
+const TEACHER_PIN = '1234';
+const DB_KEY = 'dao_yoga_db';
+
+function defaultDB() {
+  return {
+    students: {},
+    classes: defaultClasses(),
+    bookings: [],
+    attendance: []
+  };
+}
+
+function defaultClasses() {
+  const days = [
+    {day:1,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'台南班',color:'slate',capacity:15},
+    {day:1,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'台南班',color:'slate',capacity:15},
+    {day:1,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'台南班',color:'slate',capacity:15},
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15},
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15},
+    {day:2,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
+    {day:3,name:'手倒立初階',en:'Handstand Foundation',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:12},
+    {day:3,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15},
+    {day:3,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
+    {day:4,name:'手倒立初階',en:'Handstand Foundation',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:12},
+    {day:4,name:'功能性瑜珈',en:'Functional Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15},
+    {day:6,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15},
+    {day:6,name:'深度延展',en:'Deep Stretch',start:'11:40',end:'13:00',location:'高雄班',color:'sand',capacity:15},
+    {day:0,name:'哈達瑜珈',en:'Hatha Yoga',start:'08:30',end:'09:40',location:'台南班',color:'slate',capacity:15},
+    {day:0,name:'手倒立中階',en:'Handstand Progression',start:'10:10',end:'11:50',location:'台南班',color:'sage',capacity:10},
+  ];
+  return days.map((c,i) => ({...c, id: 'cls_' + i}));
+}
+
+let db = defaultDB();
+let currentUser = null; // {type:'student'|'teacher', phone?}
+let currentWeekOffset = 0;
+let currentTeacherTab = 'dashboard';
+
+async function loadDB() {
+  try {
+    const r = await window.storage.get(DB_KEY);
+    if (r && r.value) {
+      const saved = JSON.parse(r.value);
+      db = { ...defaultDB(), ...saved };
+      if (!db.classes || db.classes.length === 0) db.classes = defaultClasses();
+    }
+  } catch(e) { db = defaultDB(); }
+}
+
+async function saveDB() {
+  try { await window.storage.set(DB_KEY, JSON.stringify(db)); } catch(e) {}
+}
+
+// ==================== AUTH ====================
+function showStudentLogin() {
+  document.getElementById('loginStudentForm').style.display = '';
+  document.getElementById('loginTeacherForm').style.display = 'none';
+}
+function showTeacherLogin() {
+  document.getElementById('loginStudentForm').style.display = 'none';
+  document.getElementById('loginTeacherForm').style.display = '';
+}
+
+function loginStudent() {
+  const phone = document.getElementById('loginPhone').value.trim().replace(/\D/g,'');
+  if (!phone || phone.length < 8) { showToast('請輸入有效手機號碼','error'); return; }
+  if (!db.students[phone]) {
+    db.students[phone] = { phone, name:'學員' + phone.slice(-4), credits: 0, bookings: [], joined: new Date().toISOString() };
+    saveDB();
+    showToast('已建立新帳號 ' + phone, 'success');
+  } else {
+    showToast('歡迎回來！', 'success');
+  }
+  currentUser = {type:'student', phone};
+  afterLogin();
+}
+
+function loginTeacher() {
+  const pin = document.getElementById('loginPin').value;
+  if (pin !== TEACHER_PIN) { showToast('PIN 碼錯誤','error'); return; }
+  currentUser = {type:'teacher'};
+  showToast('教師登入成功','success');
+  afterLogin();
+}
+
+function afterLogin() {
+  document.getElementById('mainNav').style.display = '';
+  document.getElementById('logoutBtn').style.display = '';
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns[1].style.display = currentUser.type === 'student' ? '' : 'none';
+  tabBtns[2].style.display = currentUser.type === 'teacher' ? '' : 'none';
+  if (currentUser.type === 'student') {
+    document.getElementById('userInfo').textContent = db.students[currentUser.phone].name + ' · ' + currentUser.phone;
+  } else {
+    document.getElementById('userInfo').textContent = '教師模式';
+  }
+  showView('schedule');
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('mainNav').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('userInfo').textContent = '';
+  document.getElementById('loginPhone').value = '';
+  document.getElementById('loginPin').value = '';
+  showStudentLogin();
+  showView('login');
+}
+
+// ==================== NAVIGATION ====================
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const idx = {schedule:0, student:1, teacher:2}[name];
+  if (idx !== undefined) {
+    const visibleBtns = Array.from(document.querySelectorAll('.tab-btn')).filter(b => b.style.display !== 'none');
+    if (name === 'schedule' && visibleBtns[0]) visibleBtns[0].classList.add('active');
+    if (name === 'student' && visibleBtns[1]) visibleBtns[1].classList.add('active');
+    if (name === 'teacher' && visibleBtns[1]) visibleBtns[1].classList.add('active');
+  }
+  if (name === 'schedule') renderSchedule();
+  if (name === 'student') renderStudentView();
+  if (name === 'teacher') renderTeacherView();
+}
+
+// ==================== SCHEDULE ====================
+const DAYS_LABEL = ['日','一','二','三','四','五','六'];
+const DAYS_EN = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const SHOW_DAYS = [1,2,3,4,6,0]; // Mon-Thu, Sat, Sun
+
+function getWeekDates(offset) {
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  return SHOW_DAYS.map(d => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + ((d - 1 + 7) % 7));
+    return { dayOfWeek: d, date };
+  });
+}
+
+function changeWeek(dir) { currentWeekOffset += dir; renderSchedule(); }
+
+function renderSchedule() {
+  const weekDates = getWeekDates(currentWeekOffset);
+  const d0 = weekDates[0].date, d1 = weekDates[weekDates.length-1].date;
+  document.getElementById('weekLabel').textContent =
+    `${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()}`;
+
+  let html = '<thead><tr><th></th>';
+  weekDates.forEach(({dayOfWeek, date}) => {
+    const today = new Date(); const isToday = date.toDateString() === today.toDateString();
+    html += `<th style="${isToday?'color:var(--sand-dark);background:var(--sand-light)':''}">
+      <div>週${DAYS_LABEL[dayOfWeek]}</div>
+      <div style="font-size:11px;opacity:0.7">${date.getMonth()+1}/${date.getDate()}</div>
+    </th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Collect all time slots
+  const allTimes = [...new Set(db.classes.map(c => c.start))].sort();
+  allTimes.forEach(time => {
+    html += `<tr><td style="font-size:11px;color:var(--text-muted);padding:6px;white-space:nowrap;text-align:center">${time}</td>`;
+    weekDates.forEach(({dayOfWeek, date}) => {
+      const cls = db.classes.filter(c => c.day === dayOfWeek && c.start === time);
+      html += '<td>';
+      cls.forEach(c => {
+        const dateStr = date.toISOString().split('T')[0];
+        const booked = db.bookings.filter(b => b.classId === c.id && b.date === dateStr).length;
+        const isFull = booked >= c.capacity;
+        const myBooking = currentUser?.type === 'student' && db.bookings.find(b => b.classId === c.id && b.date === dateStr && b.phone === currentUser.phone);
+        html += `<div class="class-cell ${c.color}" onclick="openClassModal('${c.id}','${dateStr}')">
+          <div class="class-time">${c.start}–${c.end}</div>
+          <div class="class-name">${c.name}</div>
+          <div class="class-info">${c.location} · ${booked}/${c.capacity}</div>
+          ${myBooking ? '<div style="font-size:10px;color:var(--sage-dark);font-weight:600">✓ 已預約</div>' : ''}
+          ${isFull && !myBooking ? '<div style="font-size:10px;color:#922B21">已額滿</div>' : ''}
+        </div>`;
+      });
+      html += '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('scheduleTable').innerHTML = html;
+}
+
+// ==================== CLASS MODAL ====================
+function openClassModal(classId, dateStr) {
+  const cls = db.classes.find(c => c.id === classId);
+  if (!cls) return;
+  const booked = db.bookings.filter(b => b.classId === classId && b.date === dateStr);
+  const myBooking = currentUser?.type === 'student' && booked.find(b => b.phone === currentUser.phone);
+  const isFull = booked.length >= cls.capacity;
+  const dateObj = new Date(dateStr); dateObj.setDate(dateObj.getDate()+1);
+  const dateLabel = `${dateObj.getMonth()+1}月${dateObj.getDate()}日（週${DAYS_LABEL[cls.day]}）`;
+
+  let html = `
+    <div class="modal-title">${cls.name}</div>
+    <div class="modal-sub">${cls.en}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+      <span class="badge badge-${cls.color==='slate'?'slate':cls.color==='sage'?'sage':'sand'}">${cls.location}</span>
+      <span class="badge badge-sand">${cls.start}–${cls.end}</span>
+    </div>
+    <div style="font-size:14px;margin-bottom:4px">📅 ${dateLabel}</div>
+    <div style="font-size:14px;margin-bottom:16px">👥 已預約 ${booked.length} / ${cls.capacity} 人</div>`;
+
+  if (currentUser?.type === 'student') {
+    const student = db.students[currentUser.phone];
+    html += `<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">我的剩餘堂數：<strong style="color:var(--sand-dark)">${student.credits} 堂</strong></div>`;
+    if (myBooking) {
+      html += `<button class="btn btn-danger btn-full" onclick="cancelBooking('${classId}','${dateStr}')">取消預約</button>`;
+    } else if (isFull) {
+      html += `<button class="btn btn-outline btn-full" disabled style="opacity:0.5;cursor:not-allowed">課程已額滿</button>`;
+    } else if (student.credits <= 0) {
+      html += `<div style="color:#922B21;font-size:13px;margin-bottom:8px">堂數不足，請聯絡教師購買課程</div>`;
+      html += `<button class="btn btn-outline btn-full" disabled style="opacity:0.5;cursor:not-allowed">堂數不足</button>`;
+    } else {
+      html += `<button class="btn btn-sand btn-full" onclick="bookClass('${classId}','${dateStr}')">立即預約（扣 1 堂）</button>`;
+    }
+  } else if (currentUser?.type === 'teacher') {
+    html += '<div style="font-size:13px;font-weight:500;margin-bottom:10px">已預約學員：</div>';
+    if (booked.length === 0) {
+      html += '<div class="empty-state" style="padding:16px">尚無學員預約</div>';
+    } else {
+      booked.forEach(b => {
+        const s = db.students[b.phone] || {};
+        html += `<div class="roster-item">
+          <div><div style="font-size:13px;font-weight:500">${s.name||b.phone}</div><div style="font-size:11px;color:var(--text-muted)">${b.phone}</div></div>
+          <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'未確認'}</span>
+        </div>`;
+      });
+    }
+  }
+  document.getElementById('classModalContent').innerHTML = html;
+  document.getElementById('classModal').classList.remove('hidden');
+}
+
+function bookClass(classId, dateStr) {
+  const student = db.students[currentUser.phone];
+  const cls = db.classes.find(c => c.id === classId);
+  const booked = db.bookings.filter(b => b.classId === classId && b.date === dateStr);
+  if (booked.length >= cls.capacity) { showToast('課程已額滿','error'); return; }
+  if (student.credits <= 0) { showToast('堂數不足','error'); return; }
+  student.credits--;
+  db.bookings.push({ classId, date: dateStr, phone: currentUser.phone, bookedAt: new Date().toISOString(), attended: false });
+  saveDB();
+  closeModal('classModal');
+  showToast('預約成功！剩餘 ' + student.credits + ' 堂', 'success');
+  renderSchedule();
+}
+
+function cancelBooking(classId, dateStr) {
+  const idx = db.bookings.findIndex(b => b.classId === classId && b.date === dateStr && b.phone === currentUser.phone);
+  if (idx >= 0) {
+    db.bookings.splice(idx, 1);
+    db.students[currentUser.phone].credits++;
+    saveDB();
+    closeModal('classModal');
+    showToast('已取消預約，堂數已退回','success');
+    renderSchedule();
+  }
+}
+
+// ==================== STUDENT VIEW ====================
+function renderStudentView() {
+  if (!currentUser || currentUser.type !== 'student') return;
+  const student = db.students[currentUser.phone];
+  const myBookings = db.bookings.filter(b => b.phone === currentUser.phone).sort((a,b) => new Date(a.date)-new Date(b.date));
+  const upcoming = myBookings.filter(b => new Date(b.date) >= new Date(new Date().toDateString()));
+  const past = myBookings.filter(b => new Date(b.date) < new Date(new Date().toDateString()));
+
+  let html = `
+    <div class="profile-header">
+      <div class="avatar">${(student.name||'?')[0]}</div>
+      <div>
+        <div style="font-size:16px;font-weight:600">${student.name}</div>
+        <div style="font-size:13px;color:var(--text-muted)">${student.phone}</div>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-bottom:20px">
+      <div class="membership-card mc-sand">
+        <div class="mc-title">剩餘堂數</div>
+        <div class="mc-num">${student.credits}</div>
+        <div class="mc-sub">堂</div>
+      </div>
+      <div class="membership-card mc-slate">
+        <div class="mc-title">即將上課</div>
+        <div class="mc-num">${upcoming.length}</div>
+        <div class="mc-sub">筆預約</div>
+      </div>
+      <div class="membership-card mc-sage">
+        <div class="mc-title">已上課程</div>
+        <div class="mc-num">${past.length}</div>
+        <div class="mc-sub">堂</div>
+      </div>
+    </div>`;
+
+  html += `<div class="card" style="margin-bottom:16px">
+    <div class="card-title">即將到來的課程</div>`;
+  if (upcoming.length === 0) {
+    html += '<div class="empty-state">尚無預約課程<br><button class="btn btn-sand btn-sm" style="margin-top:12px" onclick="showView(\'schedule\')">瀏覽課表</button></div>';
+  } else {
+    upcoming.forEach(b => {
+      const cls = db.classes.find(c => c.id === b.classId) || {};
+      const dateObj = new Date(b.date); dateObj.setDate(dateObj.getDate()+1);
+      html += `<div class="roster-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${dateObj.getMonth()+1}/${dateObj.getDate()} · ${cls.start}–${cls.end} · ${cls.location}</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="cancelBooking('${b.classId}','${b.date}')">取消</button>
+      </div>`;
+    });
+  }
+  html += '</div>';
+
+  if (past.length > 0) {
+    html += `<div class="card"><div class="card-title">歷史記錄</div>`;
+    past.slice().reverse().forEach(b => {
+      const cls = db.classes.find(c => c.id === b.classId) || {};
+      const dateObj = new Date(b.date); dateObj.setDate(dateObj.getDate()+1);
+      html += `<div class="roster-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${cls.name||'課程'}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${dateObj.getMonth()+1}/${dateObj.getDate()} · ${cls.location}</div>
+        </div>
+        <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'未確認'}</span>
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  document.getElementById('studentContent').innerHTML = html;
+}
+
+// ==================== TEACHER VIEW ====================
+function teacherTab(name) {
+  currentTeacherTab = name;
+  document.querySelectorAll('.pill').forEach((p,i) => {
+    p.classList.toggle('active', ['dashboard','classes','students','attendance'][i] === name);
+  });
+  renderTeacherView();
+}
+
+function renderTeacherView() {
+  const content = document.getElementById('teacherContent');
+  if (currentTeacherTab === 'dashboard') content.innerHTML = renderTeacherDashboard();
+  if (currentTeacherTab === 'classes') content.innerHTML = renderTeacherClasses();
+  if (currentTeacherTab === 'students') content.innerHTML = renderTeacherStudents();
+  if (currentTeacherTab === 'attendance') content.innerHTML = renderTeacherAttendance();
+}
+
+function renderTeacherDashboard() {
+  const totalStudents = Object.keys(db.students).length;
+  const today = new Date().toISOString().split('T')[0];
+  const todayBookings = db.bookings.filter(b => b.date === today).length;
+  const totalBookings = db.bookings.length;
+  const totalClasses = db.classes.length;
+  return `
+    <div class="grid-4" style="margin-bottom:20px">
+      <div class="stat-card"><div class="stat-num">${totalStudents}</div><div class="stat-label">學員總數</div></div>
+      <div class="stat-card"><div class="stat-num">${totalClasses}</div><div class="stat-label">開設課程</div></div>
+      <div class="stat-card"><div class="stat-num">${todayBookings}</div><div class="stat-label">今日預約</div></div>
+      <div class="stat-card"><div class="stat-num">${totalBookings}</div><div class="stat-label">總預約數</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日課程</div>
+      ${renderTodayClasses()}
+    </div>`;
+}
+
+function renderTodayClasses() {
+  const now = new Date();
+  const todayDay = now.getDay();
+  const today = now.toISOString().split('T')[0];
+  const todayCls = db.classes.filter(c => c.day === todayDay);
+  if (todayCls.length === 0) return '<div class="empty-state">今日無課程</div>';
+  return todayCls.map(c => {
+    const booked = db.bookings.filter(b => b.classId === c.id && b.date === today).length;
+    return `<div class="roster-item">
+      <div>
+        <div style="font-size:13px;font-weight:500">${c.name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge badge-sand">${booked}/${c.capacity}</span>
+        <button class="btn btn-outline btn-sm" onclick="openClassModal('${c.id}','${today}')">查看</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTeacherClasses() {
+  const byDay = {};
+  SHOW_DAYS.forEach(d => { byDay[d] = db.classes.filter(c => c.day === d).sort((a,b)=>a.start.localeCompare(b.start)); });
+  const dayNames = {0:'週日',1:'週一',2:'週二',3:'週三',4:'週四',5:'週五',6:'週六'};
+  let html = `
+    <div class="section-header">
+      <div class="section-title">課程清單</div>
+      <button class="btn btn-sand" onclick="openAddClass()">+ 新增課程</button>
+    </div>`;
+  SHOW_DAYS.forEach(d => {
+    if (!byDay[d] || byDay[d].length === 0) return;
+    html += `<div style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px;letter-spacing:1px">${dayNames[d]}</div>
+      <div class="card">`;
+    byDay[d].forEach((c,i) => {
+      html += `<div class="roster-item" style="${i===0?'padding-top:0':''}">
+        <div>
+          <div style="font-size:13px;font-weight:500">${c.name}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${c.start}–${c.end} · ${c.location} · 上限${c.capacity}人</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="editClass('${c.id}')">編輯</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteClass('${c.id}')">刪除</button>
+        </div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  return html;
+}
+
+function renderTeacherStudents() {
+  const students = Object.values(db.students);
+  let html = `
+    <div class="section-header">
+      <div class="section-title">學員管理（${students.length} 位）</div>
+    </div>
+    <div class="card">
+    <table class="data-table">
+      <thead><tr>
+        <th>姓名</th><th>手機</th><th>剩餘堂數</th><th>預約數</th><th>操作</th>
+      </tr></thead><tbody>`;
+  if (students.length === 0) {
+    html += '<tr><td colspan="5" class="empty-state">尚無學員</td></tr>';
+  } else {
+    students.forEach(s => {
+      const bcount = db.bookings.filter(b=>b.phone===s.phone).length;
+      html += `<tr>
+        <td style="font-weight:500">${s.name}</td>
+        <td style="color:var(--text-muted)">${s.phone}</td>
+        <td><span class="badge badge-sand">${s.credits} 堂</span></td>
+        <td>${bcount}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="openStudentDetail('${s.phone}')">詳情</button>
+          <button class="btn btn-sage btn-sm" onclick="openCreditsModal('${s.phone}')">調整堂數</button>
+        </td>
+      </tr>`;
+    });
+  }
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function renderTeacherAttendance() {
+  const today = new Date().toISOString().split('T')[0];
+  const todayBookings = db.bookings.filter(b => b.date === today);
+  let html = `<div class="card"><div class="card-title">今日出席確認</div>`;
+  if (todayBookings.length === 0) {
+    html += '<div class="empty-state">今日無預約</div>';
+  } else {
+    todayBookings.forEach(b => {
+      const s = db.students[b.phone] || {};
+      const cls = db.classes.find(c=>c.id===b.classId)||{};
+      html += `<div class="roster-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${s.name||b.phone} <span style="color:var(--text-muted);font-weight:400;font-size:12px">${cls.name}</span></div>
+          <div style="font-size:11px;color:var(--text-muted)">${cls.start}–${cls.end} · ${cls.location}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'✓ 出席':'未確認'}</span>
+          <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.classId}','${today}','${b.phone}',${!b.attended})">
+            ${b.attended?'取消':'確認出席'}
+          </button>
+        </div>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  return html;
+}
+
+function markAttendance(classId, date, phone, val) {
+  const b = db.bookings.find(b => b.classId === classId && b.date === date && b.phone === phone);
+  if (b) { b.attended = val; saveDB(); renderTeacherView(); showToast(val?'已確認出席':'已取消出席','success'); }
+}
+
+// ==================== CLASS CRUD ====================
+function openAddClass(id) {
+  document.getElementById('addClassTitle').textContent = id ? '編輯課程' : '新增課程';
+  document.getElementById('ac_editId').value = id || '';
+  if (id) {
+    const c = db.classes.find(x=>x.id===id);
+    document.getElementById('ac_name').value = c.name;
+    document.getElementById('ac_day').value = c.day;
+    document.getElementById('ac_location').value = c.location;
+    document.getElementById('ac_start').value = c.start;
+    document.getElementById('ac_end').value = c.end;
+    document.getElementById('ac_capacity').value = c.capacity;
+  } else {
+    document.getElementById('ac_start').value = '10:00';
+    document.getElementById('ac_end').value = '11:00';
+  }
+  document.getElementById('addClassModal').classList.remove('hidden');
+}
+
+function editClass(id) { openAddClass(id); }
+
+function deleteClass(id) {
+  if (!confirm('確定刪除此課程？相關預約也將一併刪除。')) return;
+  db.classes = db.classes.filter(c => c.id !== id);
+  db.bookings = db.bookings.filter(b => b.classId !== id);
+  saveDB(); renderTeacherView(); showToast('已刪除課程','success');
+}
+
+function saveClass() {
+  const name = document.getElementById('ac_name').value;
+  const day = parseInt(document.getElementById('ac_day').value);
+  const location = document.getElementById('ac_location').value;
+  const start = document.getElementById('ac_start').value;
+  const end = document.getElementById('ac_end').value;
+  const capacity = parseInt(document.getElementById('ac_capacity').value);
+  const editId = document.getElementById('ac_editId').value;
+  const color = location === '台南班' ? 'slate' : name.includes('中階') ? 'sage' : 'sand';
+
+  if (editId) {
+    const c = db.classes.find(x=>x.id===editId);
+    Object.assign(c, {name, day, location, start, end, capacity, color});
+  } else {
+    db.classes.push({id:'cls_'+Date.now(), name, day, location, start, end, capacity, color, en:''});
+  }
+  saveDB(); closeModal('addClassModal'); renderTeacherView(); showToast('課程已儲存','success');
+}
+
+// ==================== STUDENT DETAIL ====================
+function openStudentDetail(phone) {
+  const s = db.students[phone];
+  const myB = db.bookings.filter(b=>b.phone===phone).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  let html = `
+    <div class="profile-header">
+      <div class="avatar">${(s.name||'?')[0]}</div>
+      <div>
+        <div style="font-size:16px;font-weight:600">${s.name}</div>
+        <div style="font-size:13px;color:var(--text-muted)">${s.phone}</div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="stat-card"><div class="stat-num">${s.credits}</div><div class="stat-label">剩餘堂數</div></div>
+      <div class="stat-card"><div class="stat-num">${myB.length}</div><div class="stat-label">總預約</div></div>
+    </div>
+    <div style="font-size:13px;font-weight:500;margin-bottom:10px">修改名稱</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <input class="form-input" id="editStudentName" value="${s.name}" style="flex:1">
+      <button class="btn btn-sand" onclick="saveStudentName('${phone}')">儲存</button>
+    </div>
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px">預約記錄</div>`;
+  myB.slice(0,10).forEach(b => {
+    const cls = db.classes.find(c=>c.id===b.classId)||{};
+    const dateObj = new Date(b.date); dateObj.setDate(dateObj.getDate()+1);
+    html += `<div class="roster-item">
+      <div style="font-size:13px">${cls.name||'課程'} <span style="color:var(--text-muted);font-size:11px">${dateObj.getMonth()+1}/${dateObj.getDate()}</span></div>
+      <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
+    </div>`;
+  });
+  document.getElementById('studentModalContent').innerHTML = html;
+  document.getElementById('studentModal').classList.remove('hidden');
+}
+
+function saveStudentName(phone) {
+  const name = document.getElementById('editStudentName').value.trim();
+  if (!name) return;
+  db.students[phone].name = name;
+  saveDB(); showToast('名稱已更新','success'); closeModal('studentModal'); renderTeacherView();
+}
+
+// ==================== CREDITS ====================
+function openCreditsModal(phone) {
+  const s = db.students[phone];
+  document.getElementById('creditsModalContent').innerHTML = `
+    <div style="margin-bottom:16px">學員：<strong>${s.name}</strong> · 目前 <strong style="color:var(--sand-dark)">${s.credits} 堂</strong></div>
+    <div class="form-group">
+      <label class="form-label">操作</label>
+      <select class="form-input" id="cr_action"><option value="add">增加堂數</option><option value="set">設定堂數</option><option value="sub">扣除堂數</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">數量</label>
+      <input class="form-input" type="number" id="cr_amount" value="10" min="1">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="applyCredits('${phone}')">確認</button>`;
+  document.getElementById('creditsModal').classList.remove('hidden');
+}
+
+function applyCredits(phone) {
+  const action = document.getElementById('cr_action').value;
+  const amount = parseInt(document.getElementById('cr_amount').value)||0;
+  const s = db.students[phone];
+  if (action === 'add') s.credits += amount;
+  else if (action === 'set') s.credits = amount;
+  else if (action === 'sub') s.credits = Math.max(0, s.credits - amount);
+  saveDB(); closeModal('creditsModal'); showToast('堂數已更新：' + s.credits + ' 堂','success'); renderTeacherView();
+}
+
+// ==================== UTILS ====================
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
+});
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ==================== INIT ====================
+async function init() {
+  await loadDB();
+  showView('login');
+}
+
+init();
+</script>
+</body>
+</html>
