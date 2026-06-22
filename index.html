@@ -198,6 +198,25 @@
     .view { padding: 16px; }
     .header { padding: 0 12px; }
   }
+
+  /* ── Disabled Class Cell ── */
+  .class-cell.disabled {
+    background: #EBE7E0 !important;
+    border-left: 3px solid #B0A9A0 !important;
+    cursor: not-allowed !important;
+    opacity: 0.65;
+  }
+  .class-cell.disabled:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    opacity: 0.65;
+  }
+  .class-cell.disabled .class-time,
+  .class-cell.disabled .class-info,
+  .class-cell.disabled .class-price,
+  .class-cell.disabled .class-name {
+    color: var(--text-muted) !important;
+  }
 </style>
 </head>
 <body>
@@ -244,8 +263,12 @@
       <div class="login-sub">BREATH · FLOW · BALANCE</div>
       <div id="loginStudentForm">
         <div class="form-group" style="text-align:left">
+          <label class="form-label">信箱 (Email)</label>
+          <input class="form-input" id="loginStudentEmail" type="email" placeholder="example@email.com" onkeydown="if(event.key==='Enter')loginStudent()">
+        </div>
+        <div class="form-group" style="text-align:left">
           <label class="form-label">手機號碼</label>
-          <input class="form-input" id="loginPhone" type="tel" placeholder="0912-345-678" onkeydown="if(event.key==='Enter')loginStudent()">
+          <input class="form-input" id="loginStudentPhone" type="tel" placeholder="0912-345-678" onkeydown="if(event.key==='Enter')loginStudent()">
         </div>
         <button class="btn btn-sand btn-full" onclick="loginStudent()">學生登入</button>
         <div style="margin:16px 0;text-align:center;color:var(--text-muted);font-size:12px">── 或 ──</div>
@@ -261,7 +284,7 @@
           <button class="btn btn-outline btn-sm" onclick="showStudentLogin()">← 返回</button>
         </div>
       </div>
-      <div style="margin-top:20px;font-size:11px;color:var(--text-muted)">首次使用請直接輸入手機號碼，系統將自動建立帳號</div>
+      <div style="margin-top:20px;font-size:11px;color:var(--text-muted)">首次使用請同時輸入 Email 與手機號碼，系統將自動建立帳號</div>
     </div>
   </div>
 </div>
@@ -297,6 +320,7 @@
     <button class="pill" onclick="teacherTab('students')">學員管理</button>
     <button class="pill" onclick="teacherTab('attendance')">出席記錄</button>
     <button class="pill" onclick="teacherTab('announcements')">公告管理</button>
+    <button class="pill" onclick="teacherTab('settings')">系統設定</button>
   </div>
   <div id="teacherContent"></div>
 </div>
@@ -410,6 +434,58 @@
   </div>
 </div>
 
+<!-- ════════════ MODAL: Profile Setup ════════════ -->
+<div class="modal-overlay hidden" id="profileSetupModal">
+  <div class="modal">
+    <div class="modal-title">📝 建立個人資料</div>
+    <div class="modal-sub">首次登入，請填寫稱呼與上傳個人頭貼</div>
+    
+    <!-- Avatar upload preview for setup -->
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px;gap:8px">
+      <div id="setupAvatarPreview" class="avatar" style="width:70px;height:70px;font-size:24px;cursor:pointer;border:2px dashed var(--sand);display:flex;align-items:center;justify-content:center" onclick="document.getElementById('setupAvatarFileInput').click()">👤</div>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('setupAvatarFileInput').click()">上傳頭貼</button>
+      <input type="file" id="setupAvatarFileInput" accept="image/*" style="display:none" onchange="handleSetupAvatarUpload(event)">
+    </div>
+
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">個人稱呼 (稱呼/姓名)</label>
+      <input class="form-input" id="setupName" placeholder="例如：王小明">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">聯絡手機</label>
+      <input class="form-input" id="setupPhone" placeholder="例如：0912-345-678">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">聯絡 Email</label>
+      <input class="form-input" id="setupEmail" placeholder="例如：example@email.com">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="saveProfileSetup()">儲存並進入系統</button>
+  </div>
+</div>
+
+<!-- ════════════ MODAL: Edit Profile ════════════ -->
+<div class="modal-overlay hidden" id="editProfileModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('editProfileModal')">✕</button>
+    <div class="modal-title">✏️ 編輯個人資料</div>
+    <div class="modal-sub">您可以修改您的稱呼與上傳個人頭貼</div>
+    
+    <!-- Avatar upload preview -->
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px;gap:8px">
+      <div id="avatarPreview" class="avatar" style="width:70px;height:70px;font-size:24px;cursor:pointer;border:2px dashed var(--sand);display:flex;align-items:center;justify-content:center" onclick="document.getElementById('avatarFileInput').click()">👤</div>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('avatarFileInput').click()">上傳頭貼</button>
+      <input type="file" id="avatarFileInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
+      <div style="font-size:11px;color:var(--text-muted)">建議使用正方形圖片，且檔案小於 1MB</div>
+    </div>
+
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">個人稱呼</label>
+      <input class="form-input" id="editProfileName" placeholder="請輸入稱呼">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="saveStudentProfile()">儲存修改</button>
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, addDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -427,7 +503,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 // ═══════════════════════ CONSTANTS ═══════════════════════
-const TEACHER_PIN = '1234';
+let teacherPin = '1234';
 const DAYS_LABEL = ['日','一','二','三','四','五','六'];
 const SHOW_DAYS = [1,2,3,4,6,0];
 const EN_NAMES = {
@@ -455,26 +531,26 @@ let annBannerOpen = true;
 function defaultClasses() {
   return [
     // 週一
-    {day:1,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'台南班',color:'slate',capacity:15,price:600,lockHours:2},
+    {day:1,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
     {day:1,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
-    {day:1,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
+    {day:1,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'台南班',color:'slate',capacity:15,price:400,lockHours:2},
     // 週二
-    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
-    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
-    {day:2,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    {day:2,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    {day:2,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:400,lockHours:2},
     // 週三
-    {day:3,name:'手倒立初階',en:'Handstand Foundation',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:12,price:700,lockHours:2},
+    {day:3,name:'手倒立初階',en:'Handstand Foundation',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:12,price:500,lockHours:2},
     {day:3,name:'深度延展',en:'Deep Stretch',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
-    {day:3,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
+    {day:3,name:'哈達瑜珈',en:'Hatha Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:400,lockHours:2},
     // 週四
-    {day:4,name:'手倒立初階',en:'Handstand Foundation',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:12,price:700,lockHours:2},
-    {day:4,name:'功能性瑜珈',en:'Functional Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    {day:4,name:'手倒立初階',en:'Handstand Foundation',start:'18:30',end:'19:50',location:'高雄班',color:'sand',capacity:12,price:500,lockHours:2},
+    {day:4,name:'功能性瑜珈',en:'Functional Yoga',start:'20:00',end:'21:10',location:'高雄班',color:'sand',capacity:15,price:400,lockHours:2},
     // 週六
-    {day:6,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:600,lockHours:2},
+    {day:6,name:'手平衡&倒立',en:'Arm Balance & Inversion',start:'10:10',end:'11:30',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
     {day:6,name:'深度延展',en:'Deep Stretch',start:'11:40',end:'13:00',location:'高雄班',color:'sand',capacity:15,price:500,lockHours:2},
     // 週日
-    {day:0,name:'哈達瑜珈',en:'Hatha Yoga',start:'08:30',end:'09:40',location:'台南班',color:'slate',capacity:15,price:500,lockHours:2},
-    {day:0,name:'手倒立中階',en:'Handstand Progression',start:'10:10',end:'11:50',location:'台南班',color:'sage',capacity:10,price:800,lockHours:2},
+    {day:0,name:'哈達瑜珈',en:'Hatha Yoga',start:'08:30',end:'09:40',location:'台南班',color:'slate',capacity:15,price:400,lockHours:2},
+    {day:0,name:'手倒立中階',en:'Handstand Progression',start:'10:10',end:'11:50',location:'台南班',color:'sage',capacity:10,price:600,lockHours:2},
   ];
 }
 
@@ -501,6 +577,15 @@ function getLockRemainingText(cls, dateStr) {
 // ═══════════════════════ INIT ═══════════════════════
 async function init() {
   try {
+    // Load teacher PIN
+    const settingsSnap = await getDoc(doc(db, 'config', 'settings'));
+    if (settingsSnap.exists()) {
+      teacherPin = settingsSnap.data().teacherPin || '1234';
+    } else {
+      await setDoc(doc(db, 'config', 'settings'), { teacherPin: '1234' });
+      teacherPin = '1234';
+    }
+
     const clsSnap = await getDocs(collection(db, 'classes'));
     if (clsSnap.empty) {
       for (const c of defaultClasses()) {
@@ -509,6 +594,28 @@ async function init() {
       }
     } else {
       classes = clsSnap.docs.map(d => ({...d.data(), id: d.id}));
+      
+      // Auto-update pricing to match latest image standards
+      const pricingMap = {
+        '功能性瑜珈': 400,
+        '哈達瑜珈': 400,
+        '手平衡&倒立': 500,
+        '深度延展': 500,
+        '手倒立初階': 500,
+        '手倒立中階': 600
+      };
+      for (const c of classes) {
+        const correctPrice = pricingMap[c.name];
+        if (correctPrice && c.price !== correctPrice) {
+          try {
+            await updateDoc(doc(db, 'classes', c.id), { price: correctPrice });
+            c.price = correctPrice;
+            console.log(`Auto-updated price for ${c.name} to $${correctPrice}`);
+          } catch(err) {
+            console.error('Failed to auto-update class price in Firestore:', err);
+          }
+        }
+      }
     }
     document.getElementById('loadingOverlay').style.display = 'none';
     showView('login');
@@ -579,28 +686,210 @@ function showTeacherLogin() {
 }
 
 async function loginStudent() {
-  const phone = document.getElementById('loginPhone').value.trim().replace(/\D/g,'');
-  if (!phone || phone.length < 8) { showToast('請輸入有效手機號碼','error'); return; }
-  showToast('登入中...','');
+  const emailVal = document.getElementById('loginStudentEmail').value.trim().toLowerCase();
+  const phoneVal = document.getElementById('loginStudentPhone').value.trim().replace(/\D/g,'');
+  
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailVal || !emailRegex.test(emailVal)) {
+    showToast('請輸入有效的 Email 地址', 'error');
+    return;
+  }
+  if (!phoneVal || phoneVal.length < 8) {
+    showToast('請輸入有效手機號碼 (至少 8 碼)', 'error');
+    return;
+  }
+  
+  showToast('登入中...', '');
   try {
-    const ref = doc(db, 'students', phone);
+    const ref = doc(db, 'students', phoneVal);
     const snap = await getDoc(ref);
+    let needsProfileSetup = false;
+
     if (!snap.exists()) {
-      await setDoc(ref, { name:'學員'+phone.slice(-4), balance:0, joined: new Date().toISOString(), notifications:[] });
-      showToast('已建立新帳號 '+phone,'success');
+      needsProfileSetup = true;
+      const newStudent = {
+        name: '',
+        email: emailVal,
+        phone: phoneVal,
+        balance: 0,
+        joined: new Date().toISOString(),
+        notifications: [],
+        avatar: '',
+        hasSetupProfile: false
+      };
+      await setDoc(ref, newStudent);
     } else {
-      showToast('歡迎回來！','success');
+      const data = snap.data();
+      const existingEmail = (data.email || '').trim().toLowerCase();
+      if (existingEmail && existingEmail !== emailVal) {
+        showToast('登入資料與系統不符，請核對信箱與手機。', 'error');
+        return;
+      }
+      
+      if (!existingEmail) {
+        await updateDoc(ref, { email: emailVal });
+        data.email = emailVal;
+      }
+      
+      if (!data.name || data.hasSetupProfile === false) {
+        needsProfileSetup = true;
+      }
     }
+
     const sSnap = await getDoc(ref);
-    students[phone] = {...sSnap.data(), phone};
-    currentUser = {type:'student', phone};
-    afterLogin();
-  } catch(e) { showToast('登入失敗：'+e.message,'error'); }
+    students[phoneVal] = { ...sSnap.data(), phone: phoneVal };
+    currentUser = { type: 'student', phone: phoneVal };
+
+    if (needsProfileSetup) {
+      showToast('請先建立個人資料', 'warn');
+      openProfileSetupModal(phoneVal, emailVal);
+    } else {
+      showToast('歡迎回來！', 'success');
+      afterLogin();
+    }
+  } catch (e) {
+    showToast('登入失敗：' + e.message, 'error');
+  }
 }
+
+function openProfileSetupModal(phone, email) {
+  const modal = document.getElementById('profileSetupModal');
+  const nameInput = document.getElementById('setupName');
+  const emailInput = document.getElementById('setupEmail');
+  const phoneInput = document.getElementById('setupPhone');
+  const preview = document.getElementById('setupAvatarPreview');
+  
+  nameInput.value = '';
+  preview.style.backgroundImage = '';
+  preview.textContent = '👤';
+  preview.dataset.avatarData = '';
+  document.getElementById('setupAvatarFileInput').value = '';
+  
+  emailInput.value = email;
+  emailInput.disabled = true;
+  phoneInput.value = phone;
+  phoneInput.disabled = true;
+  
+  modal.dataset.phone = phone;
+  modal.dataset.email = email;
+  modal.classList.remove('hidden');
+}
+
+function handleSetupAvatarUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) {
+    showToast('圖片大小不可超過 1MB', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64Str = e.target.result;
+    const preview = document.getElementById('setupAvatarPreview');
+    preview.style.backgroundImage = `url('${base64Str}')`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+    preview.textContent = '';
+    preview.dataset.avatarData = base64Str;
+  };
+  reader.readAsDataURL(file);
+}
+window.handleSetupAvatarUpload = handleSetupAvatarUpload;
+
+async function saveProfileSetup() {
+  const modal = document.getElementById('profileSetupModal');
+  const phone = modal.dataset.phone;
+  const name = document.getElementById('setupName').value.trim();
+  const avatar = document.getElementById('setupAvatarPreview').dataset.avatarData || '';
+  
+  if (!name) { showToast('請輸入個人稱呼', 'error'); return; }
+  
+  showToast('儲存中...', '');
+  try {
+    const updateData = {
+      name,
+      avatar,
+      hasSetupProfile: true
+    };
+    
+    await updateDoc(doc(db, 'students', phone), updateData);
+    students[phone] = { ...students[phone], ...updateData };
+    
+    closeModal('profileSetupModal');
+    showToast('個人資料建立成功！', 'success');
+    afterLogin();
+  } catch (e) {
+    showToast('儲存失敗：' + e.message, 'error');
+  }
+}
+
+window.saveProfileSetup = saveProfileSetup;
+
+function openEditProfileModal() {
+  const student = students[currentUser.phone]||{};
+  document.getElementById('editProfileName').value = student.name || '';
+  const preview = document.getElementById('avatarPreview');
+  if (student.avatar) {
+    preview.style.backgroundImage = `url('${student.avatar}')`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+    preview.textContent = '';
+    preview.dataset.avatarData = student.avatar;
+  } else {
+    preview.style.backgroundImage = '';
+    preview.textContent = '👤';
+    preview.dataset.avatarData = '';
+  }
+  document.getElementById('avatarFileInput').value = '';
+  document.getElementById('editProfileModal').classList.remove('hidden');
+}
+window.openEditProfileModal = openEditProfileModal;
+
+function handleAvatarUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) {
+    showToast('圖片大小不可超過 1MB', 'error');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const base64Str = e.target.result;
+    const preview = document.getElementById('avatarPreview');
+    preview.style.backgroundImage = `url('${base64Str}')`;
+    preview.style.backgroundSize = 'cover';
+    preview.style.backgroundPosition = 'center';
+    preview.textContent = '';
+    preview.dataset.avatarData = base64Str;
+  };
+  reader.readAsDataURL(file);
+}
+window.handleAvatarUpload = handleAvatarUpload;
+
+async function saveStudentProfile() {
+  const name = document.getElementById('editProfileName').value.trim();
+  if (!name) { showToast('請輸入個人稱呼', 'error'); return; }
+  const avatar = document.getElementById('avatarPreview').dataset.avatarData || '';
+  
+  showToast('儲存中...', '');
+  try {
+    await updateDoc(doc(db, 'students', currentUser.phone), { name, avatar });
+    students[currentUser.phone].name = name;
+    students[currentUser.phone].avatar = avatar;
+    
+    closeModal('editProfileModal');
+    showToast('資料修改成功', 'success');
+    renderStudentView();
+    document.getElementById('userInfo').textContent = name + ' · ' + currentUser.phone;
+  } catch(e) {
+    showToast('儲存失敗：' + e.message, 'error');
+  }
+}
+window.saveStudentProfile = saveStudentProfile;
 
 async function loginTeacher() {
   const pin = document.getElementById('loginPin').value;
-  if (pin !== TEACHER_PIN) { showToast('PIN 碼錯誤','error'); return; }
+  if (pin !== teacherPin) { showToast('PIN 碼錯誤','error'); return; }
   currentUser = {type:'teacher'};
   showToast('教師登入成功','success');
   afterLogin();
@@ -626,7 +915,7 @@ function logout() {
   document.getElementById('mainNav').style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
   document.getElementById('userInfo').textContent = '';
-  document.getElementById('loginPhone').value = '';
+  if (document.getElementById('loginStudentId')) document.getElementById('loginStudentId').value = '';
   document.getElementById('loginPin').value = '';
   document.getElementById('announcementBanner').style.display = 'none';
   showStudentLogin();
@@ -692,7 +981,7 @@ window.changeWeek = (d) => { currentWeekOffset += d; renderSchedule(); };
 window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
 window.teacherTab = (name) => {
   currentTeacherTab = name;
-  const tabs = ['dashboard','classes','students','attendance','announcements'];
+  const tabs = ['dashboard','classes','students','attendance','announcements','settings'];
   document.querySelectorAll('.pill').forEach((p,i) => p.classList.toggle('active', tabs[i]===name));
   renderTeacherView();
 };
@@ -742,6 +1031,11 @@ function renderSchedule() {
   const d0=weekDates[0].date, d1=weekDates[weekDates.length-1].date;
   document.getElementById('weekLabel').textContent = `${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()}`;
 
+  const todayStr = toDateStr(new Date());
+  const maxDate = new Date();
+  maxDate.setDate(maxDate.getDate() + 30);
+  const maxDateStr = toDateStr(maxDate);
+
   let html = '<thead><tr><th></th>';
   weekDates.forEach(({dayOfWeek,date}) => {
     const isToday = date.toDateString()===new Date().toDateString();
@@ -765,7 +1059,12 @@ function renderSchedule() {
         const myBooking = currentUser?.type==='student' && bookings.find(b=>b.classId===c.id&&b.date===dateStr&&b.phone===currentUser.phone);
         const myWaitlist = currentUser?.type==='student' && waitlists.find(w=>w.classId===c.id&&w.date===dateStr&&w.phone===currentUser.phone);
         const locked = myBooking && isClassLocked(c, dateStr);
-        html += `<div class="class-cell ${c.color}" onclick="openClassModal('${c.id}','${dateStr}')">
+        
+        const isPast = dateStr < todayStr;
+        const isOutOfRange = dateStr > maxDateStr;
+        const isCellDisabled = (currentUser?.type === 'student' || !currentUser) && (isPast || isOutOfRange);
+
+        html += `<div class="class-cell ${c.color} ${isCellDisabled ? 'disabled' : ''}" onclick="openClassModal('${c.id}','${dateStr}')">
           <div class="class-time">${c.start}–${c.end}</div>
           <div class="class-name">${c.name}</div>
           <div class="class-info">${c.location} · ${booked}/${c.capacity}</div>
@@ -802,6 +1101,13 @@ async function openClassModal(classId, dateStr) {
   const price = cls.price || 0;
   const lockHours = (cls.lockHours !== undefined && cls.lockHours !== null) ? cls.lockHours : 2;
 
+  const todayStr = toDateStr(new Date());
+  const maxDate = new Date();
+  maxDate.setDate(maxDate.getDate() + 30);
+  const maxDateStr = toDateStr(maxDate);
+  const isPast = dateStr < todayStr;
+  const isOutOfRange = dateStr > maxDateStr;
+
   let html = `<div class="modal-title">${cls.name}</div>
     <div class="modal-sub">${cls.en||''}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
@@ -822,28 +1128,34 @@ async function openClassModal(classId, dateStr) {
     const balance = student.balance || 0;
     html += `<div style="font-size:13px;color:var(--text-muted);margin-bottom:14px">帳戶餘額：<strong style="color:var(--sand-dark);font-size:15px">$${balance} 元</strong></div>`;
 
-    if (myBooking) {
-      if (locked) {
-        html += `<button class="btn btn-outline btn-full" disabled>🔒 鎖定中，無法退課</button>`;
-      } else {
-        html += `<button class="btn btn-danger btn-full" onclick="cancelBooking('${classId}','${dateStr}','${myBooking.id}',${price})">取消預約（退回 $${price} 元）</button>`;
-      }
-    } else if (myWaitlist) {
-      html += `<div class="waitlist-pos">⏳ 您在候補名單第 <strong>${myWaitlistPos}</strong> 位，有名額時將自動預約並扣款 $${price} 元</div>
-        <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="leaveWaitlist('${myWaitlist.id}')">取消候補</button>`;
-    } else if (isFull) {
-      if (balance < price) {
-        html += `<div class="info-box danger">⚠️ 課程已額滿，且帳戶餘額不足（需 $${price} 元），無法加入候補</div>
+    if (isPast) {
+      html += `<div class="info-box danger">⚠️ 課程已結束，目前無法預約或取消預約。</div>`;
+    } else if (isOutOfRange) {
+      html += `<div class="info-box warn">⚠️ 此課程尚未開放預約（系統僅開放未來 30 天內之課程，開放至 ${maxDateStr.slice(5).replace('-','/')}）。</div>`;
+    } else {
+      if (myBooking) {
+        if (locked) {
+          html += `<button class="btn btn-outline btn-full" disabled>🔒 鎖定中，無法退課</button>`;
+        } else {
+          html += `<button class="btn btn-danger btn-full" onclick="cancelBooking('${classId}','${dateStr}','${myBooking.id}',${price})">取消預約（退回 $${price} 元）</button>`;
+        }
+      } else if (myWaitlist) {
+        html += `<div class="waitlist-pos">⏳ 您在候補名單第 <strong>${myWaitlistPos}</strong> 位，有名額時將自動預約並扣款 $${price} 元</div>
+          <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="leaveWaitlist('${myWaitlist.id}')">取消候補</button>`;
+      } else if (isFull) {
+        if (balance < price) {
+          html += `<div class="info-box danger">⚠️ 課程已額滿，且帳戶餘額不足（需 $${price} 元），無法加入候補</div>
+            <button class="btn btn-outline btn-full" disabled>餘額不足</button>`;
+        } else {
+          html += `<div class="info-box warn">課程已額滿，加入候補後當有名額釋出時將自動預約並扣款 $${price} 元</div>
+            <button class="btn btn-warn btn-full" onclick="joinWaitlist('${classId}','${dateStr}')">加入候補（排第 ${waitlistForClass.length+1} 位）</button>`;
+        }
+      } else if (balance < price) {
+        html += `<div class="info-box danger">⚠️ 帳戶餘額不足（需 $${price} 元，目前 $${balance} 元），請聯絡教師儲值</div>
           <button class="btn btn-outline btn-full" disabled>餘額不足</button>`;
       } else {
-        html += `<div class="info-box warn">課程已額滿，加入候補後當有名額釋出時將自動預約並扣款 $${price} 元</div>
-          <button class="btn btn-warn btn-full" onclick="joinWaitlist('${classId}','${dateStr}')">加入候補（排第 ${waitlistForClass.length+1} 位）</button>`;
+        html += `<button class="btn btn-sand btn-full" onclick="bookClass('${classId}','${dateStr}',${price})">立即預約（扣款 $${price} 元）</button>`;
       }
-    } else if (balance < price) {
-      html += `<div class="info-box danger">⚠️ 帳戶餘額不足（需 $${price} 元，目前 $${balance} 元），請聯絡教師儲值</div>
-        <button class="btn btn-outline btn-full" disabled>餘額不足</button>`;
-    } else {
-      html += `<button class="btn btn-sand btn-full" onclick="bookClass('${classId}','${dateStr}',${price})">立即預約（扣款 $${price} 元）</button>`;
     }
 
   } else if (currentUser?.type==='teacher') {
@@ -1004,13 +1316,20 @@ function renderStudentView() {
   const past = myBookings.filter(b=>b.date<today);
   const unreadCount = (student.notifications||[]).filter(n=>!n.read).length;
 
+  const avatarStyle = student.avatar
+    ? `background-image: url('${student.avatar}'); background-size: cover; background-position: center; font-size: 0;`
+    : '';
+
   let html = `<div class="profile-header">
-    <div class="avatar">${(student.name||'?')[0]}</div>
+    <div class="avatar" style="${avatarStyle}">${student.avatar ? '' : (student.name||'?')[0]}</div>
     <div>
-      <div style="font-size:16px;font-weight:600">${student.name}</div>
+      <div style="font-size:16px;font-weight:600">${student.name || '學員'}</div>
       <div style="font-size:13px;color:var(--text-muted)">${currentUser.phone}</div>
     </div>
-    ${unreadCount>0?`<div style="margin-left:auto"><button class="btn btn-warn btn-sm" onclick="checkNotifications()">🔔 ${unreadCount} 則通知</button></div>`:''}
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+      <button class="btn btn-outline btn-sm" onclick="openEditProfileModal()">✏️ 編輯</button>
+      ${unreadCount>0?`<button class="btn btn-warn btn-sm" onclick="checkNotifications()">🔔 ${unreadCount} 則通知</button>`:''}
+    </div>
   </div>
   <div class="grid-3" style="margin-bottom:20px">
     <div class="membership-card mc-sand"><div class="mc-title">帳戶餘額</div><div class="mc-num">$${balance}</div><div class="mc-sub">NTD</div></div>
@@ -1085,7 +1404,61 @@ function renderTeacherView() {
   else if (currentTeacherTab==='students') el.innerHTML = renderTeacherStudents();
   else if (currentTeacherTab==='attendance') el.innerHTML = renderTeacherAttendance();
   else if (currentTeacherTab==='announcements') el.innerHTML = renderTeacherAnnouncements();
+  else if (currentTeacherTab==='settings') el.innerHTML = renderTeacherSettings();
 }
+
+function renderTeacherSettings() {
+  return `<div class="card" style="max-width:400px;margin:0 auto">
+    <div class="card-title">🔑 修改教師登入 PIN 碼</div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">目前 PIN 碼</label>
+      <input class="form-input" type="password" id="settingsCurrentPin" placeholder="請輸入目前 PIN 碼">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">新 PIN 碼</label>
+      <input class="form-input" type="password" id="settingsNewPin" placeholder="請輸入新 PIN 碼">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">確認新 PIN 碼</label>
+      <input class="form-input" type="password" id="settingsConfirmPin" placeholder="再次輸入新 PIN 碼">
+    </div>
+    <button class="btn btn-sand btn-full" onclick="saveTeacherPin()">儲存新 PIN 碼</button>
+  </div>`;
+}
+
+async function saveTeacherPin() {
+  const currentInput = document.getElementById('settingsCurrentPin').value;
+  const newPin = document.getElementById('settingsNewPin').value.trim();
+  const confirmPin = document.getElementById('settingsConfirmPin').value.trim();
+  
+  if (currentInput !== teacherPin) {
+    showToast('目前 PIN 碼輸入錯誤', 'error');
+    return;
+  }
+  if (!newPin) {
+    showToast('新 PIN 碼不可為空', 'error');
+    return;
+  }
+  if (newPin.length < 4) {
+    showToast('新 PIN 碼長度至少 4 位', 'error');
+    return;
+  }
+  if (newPin !== confirmPin) {
+    showToast('兩次輸入的新 PIN 碼不一致', 'error');
+    return;
+  }
+  
+  showToast('儲存中...', '');
+  try {
+    await updateDoc(doc(db, 'config', 'settings'), { teacherPin: newPin });
+    teacherPin = newPin;
+    showToast('PIN 碼修改成功！', 'success');
+    renderTeacherView();
+  } catch (e) {
+    showToast('修改失敗：' + e.message, 'error');
+  }
+}
+window.saveTeacherPin = saveTeacherPin;
 
 function renderTeacherDashboard() {
   const total = Object.keys(students).length;
@@ -1154,15 +1527,32 @@ function renderTeacherClasses() {
 function renderTeacherStudents() {
   const sList = Object.values(students);
   let html = `<div class="section-header"><div class="section-title">學員管理（${sList.length} 位）</div></div>
-  <div class="card"><table class="data-table"><thead><tr><th>姓名</th><th>手機</th><th>帳戶餘額</th><th>預約數</th><th>操作</th></tr></thead><tbody>`;
-  if (!sList.length) html += '<tr><td colspan="5" class="empty-state">尚無學員</td></tr>';
+  <div class="card" style="overflow-x:auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>姓名</th>
+          <th>登入帳號</th>
+          <th>聯絡手機</th>
+          <th>聯絡 Email</th>
+          <th>帳戶餘額</th>
+          <th>預約數</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>`;
+  if (!sList.length) html += '<tr><td colspan="7" class="empty-state">尚無學員</td></tr>';
   else {
     sList.forEach(s => {
       const bc = bookings.filter(b=>b.phone===s.phone).length;
       const bal = s.balance || 0;
+      const displayPhone = s.contactPhone || (s.phone.includes('@') ? '' : s.phone);
+      const displayEmail = s.contactEmail || (s.phone.includes('@') ? s.phone : '');
       html += `<tr>
         <td style="font-weight:500">${escHtml(s.name||'')}</td>
-        <td style="color:var(--text-muted)">${s.phone}</td>
+        <td style="color:var(--text-muted);font-size:12px">${escHtml(s.phone)}</td>
+        <td>${escHtml(displayPhone)}</td>
+        <td>${escHtml(displayEmail)}</td>
         <td><span class="badge ${bal>0?'badge-green':'badge-red'}">$${bal} 元</span></td>
         <td>${bc}</td>
         <td>
@@ -1361,20 +1751,40 @@ window.saveClass = saveClass;
 function openStudentDetail(phone) {
   const s = students[phone]||{};
   const myB = bookings.filter(b=>b.phone===phone).sort((a,b)=>b.date.localeCompare(a.date));
-  const myW = waitlists.filter(w=>w.phone===phone).length;
+  const displayPhone = s.contactPhone || (s.phone.includes('@') ? '' : s.phone);
+  const displayEmail = s.contactEmail || (s.phone.includes('@') ? s.phone : '');
+
+  const avatarStyle = s.avatar
+    ? `background-image: url('${s.avatar}'); background-size: cover; background-position: center; font-size: 0;`
+    : '';
+
   let html = `<div class="profile-header">
-    <div class="avatar">${(s.name||'?')[0]}</div>
-    <div><div style="font-size:16px;font-weight:600">${escHtml(s.name||'')}</div><div style="font-size:13px;color:var(--text-muted)">${phone}</div></div>
+    <div class="avatar" style="${avatarStyle}">${s.avatar ? '' : (s.name||'?')[0]}</div>
+    <div>
+      <div style="font-size:16px;font-weight:600">${escHtml(s.name||'學員')}</div>
+      <div style="font-size:12px;color:var(--text-muted)">登入帳號：${phone}</div>
+    </div>
   </div>
   <div class="grid-2" style="margin-bottom:16px">
     <div class="stat-card"><div class="stat-num">$${s.balance||0}</div><div class="stat-label">帳戶餘額 (NTD)</div></div>
     <div class="stat-card"><div class="stat-num">${myB.length}</div><div class="stat-label">總預約次數</div></div>
   </div>
-  <div style="font-size:13px;font-weight:500;margin-bottom:10px">修改名稱</div>
-  <div style="display:flex;gap:8px;margin-bottom:16px">
-    <input class="form-input" id="editStudentName" value="${escHtml(s.name||'')}" style="flex:1">
-    <button class="btn btn-sand" onclick="saveStudentName('${phone}')">儲存</button>
+  
+  <div class="card-title" style="font-size:14px;margin-bottom:10px">✏️ 編輯學員資訊</div>
+  <div class="form-group" style="text-align:left">
+    <label class="form-label">姓名/稱呼</label>
+    <input class="form-input" id="editStudentName" value="${escHtml(s.name||'')}">
   </div>
+  <div class="form-group" style="text-align:left">
+    <label class="form-label">聯絡手機</label>
+    <input class="form-input" id="editStudentPhone" value="${escHtml(displayPhone)}">
+  </div>
+  <div class="form-group" style="text-align:left">
+    <label class="form-label">聯絡 Email</label>
+    <input class="form-input" id="editStudentEmail" value="${escHtml(displayEmail)}">
+  </div>
+  <button class="btn btn-sand btn-full" style="margin-bottom:16px" onclick="saveStudentInfo('${phone}')">儲存學員資訊</button>
+  
   <div style="font-size:13px;font-weight:500;margin-bottom:8px">最近預約</div>`;
   myB.slice(0,10).forEach(b => {
     const cls = classes.find(c=>c.id===b.classId)||{};
@@ -1389,16 +1799,27 @@ function openStudentDetail(phone) {
 }
 window.openStudentDetail = openStudentDetail;
 
-async function saveStudentName(phone) {
+async function saveStudentInfo(phone) {
   const name = document.getElementById('editStudentName').value.trim();
-  if (!name) return;
+  const contactPhone = document.getElementById('editStudentPhone').value.trim();
+  const contactEmail = document.getElementById('editStudentEmail').value.trim();
+  
+  if (!name) { showToast('姓名/稱呼不可為空', 'error'); return; }
+  
+  showToast('儲存中...', '');
   try {
-    await updateDoc(doc(db,'students',phone),{name});
-    students[phone].name = name;
-    showToast('名稱已更新','success'); closeModal('studentModal'); renderTeacherView();
-  } catch(e) { showToast('更新失敗','error'); }
+    const updateData = { name, contactPhone, contactEmail };
+    await updateDoc(doc(db, 'students', phone), updateData);
+    students[phone] = { ...students[phone], ...updateData };
+    showToast('學員資訊已更新', 'success');
+    closeModal('studentModal');
+    renderTeacherView();
+  } catch (e) {
+    showToast('更新失敗：' + e.message, 'error');
+  }
 }
-window.saveStudentName = saveStudentName;
+window.saveStudentInfo = saveStudentInfo;
+window.saveStudentName = saveStudentInfo;
 
 // ═══════════════════════ BALANCE MODAL ═══════════════════════
 function openBalanceModal(phone) {
