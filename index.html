@@ -1195,7 +1195,7 @@ async function openClassModal(classId, dateStr) {
           <div><div style="font-size:13px;font-weight:500">${s.name||b.phone}</div><div style="font-size:11px;color:var(--text-muted)">${b.phone}</div></div>
           <div style="display:flex;align-items:center;gap:8px">
             <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'未確認'}</span>
-            <button class="btn btn-sm btn-outline" onclick="markAttendance('${b.id}',${!b.attended})">${b.attended?'取消':'確認出席'}</button>
+            <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended},'${classId}','${dateStr}')">${b.attended?'取消出席':'確認出席'}</button>
           </div>
         </div>`;
       });
@@ -1615,7 +1615,7 @@ function renderTeacherAttendance() {
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'✓ 出席':'未確認'}</span>
-          <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended})">${b.attended?'取消':'確認出席'}</button>
+          <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended})">${b.attended?'取消出席':'確認出席'}</button>
         </div>
       </div>`;
     });
@@ -1703,12 +1703,34 @@ async function deleteAnnouncement(id) {
 window.deleteAnnouncement = deleteAnnouncement;
 
 // ═══════════════════════ ATTENDANCE ═══════════════════════
-async function markAttendance(bookingId, val) {
+async function markAttendance(bookingId, val, classId = null, dateStr = null, studentPhone = null) {
   try {
     await updateDoc(doc(db,'bookings',bookingId),{attended:val});
     showToast(val?'已確認出席':'已取消出席','success');
-    closeModal('classModal');
-  } catch(e) { showToast('更新失敗','error'); }
+    
+    // Update local booking data immediately for instant rendering
+    const b = bookings.find(x => x.id === bookingId);
+    if (b) {
+      b.attended = val;
+    }
+    
+    // Refresh modal if classId & dateStr is active
+    if (classId && dateStr) {
+      openClassModal(classId, dateStr);
+    }
+    
+    // Refresh student details modal if phone is active
+    if (studentPhone) {
+      openStudentDetail(studentPhone);
+    }
+    
+    // Render teacher view to refresh attendance list/dashboard
+    if (document.getElementById('view-teacher').classList.contains('active')) {
+      renderTeacherView();
+    }
+  } catch(e) {
+    showToast('更新失敗：'+e.message,'error');
+  }
 }
 window.markAttendance = markAttendance;
 
@@ -1822,7 +1844,10 @@ function openStudentDetail(phone) {
     const [,m,d] = b.date.split('-');
     html += `<div class="roster-item">
       <div style="font-size:13px">${cls.name||'課程'} <span style="color:var(--text-muted);font-size:11px">${parseInt(m)}/${parseInt(d)}</span></div>
-      <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge ${b.attended?'badge-green':'badge-sand'}">${b.attended?'出席':'已預約'}</span>
+        <button class="btn btn-sm ${b.attended?'btn-outline':'btn-sage'}" onclick="markAttendance('${b.id}',${!b.attended},null,null,'${phone}')">${b.attended?'取消出席':'確認出席'}</button>
+      </div>
     </div>`;
   });
   document.getElementById('studentModalContent').innerHTML = html;
