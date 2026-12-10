@@ -459,6 +459,10 @@
       <label class="form-label">聯絡 Email</label>
       <input class="form-input" id="setupEmail" placeholder="例如：example@email.com">
     </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">身體狀況／疾病 (選填)</label>
+      <textarea class="form-input" id="setupBodyCondition" placeholder="例如：腰痛、膝蓋受傷、無..." style="height:60px;resize:none"></textarea>
+    </div>
     <button class="btn btn-sand btn-full" onclick="saveProfileSetup()">儲存並進入系統</button>
   </div>
 </div>
@@ -481,6 +485,10 @@
     <div class="form-group" style="text-align:left">
       <label class="form-label">個人稱呼</label>
       <input class="form-input" id="editProfileName" placeholder="請輸入稱呼">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">身體狀況／疾病</label>
+      <textarea class="form-input" id="editProfileBodyCondition" placeholder="例如：無..." style="height:60px;resize:none"></textarea>
     </div>
     <button class="btn btn-sand btn-full" onclick="saveStudentProfile()">儲存修改</button>
   </div>
@@ -508,6 +516,10 @@
     <div class="form-group" style="text-align:left">
       <label class="form-label">初始餘額 (NTD)</label>
       <input class="form-input" type="number" id="as_balance" value="0" min="0">
+    </div>
+    <div class="form-group" style="text-align:left">
+      <label class="form-label">身體狀況／疾病</label>
+      <textarea class="form-input" id="as_bodyCondition" placeholder="例如：腰痛、膝蓋舊傷、無..." style="height:60px;resize:none"></textarea>
     </div>
     <button class="btn btn-sand btn-full" onclick="saveNewStudent()">建立學員</button>
   </div>
@@ -733,18 +745,33 @@ async function loginStudent() {
     let needsProfileSetup = false;
 
     if (!snap.exists()) {
-      needsProfileSetup = true;
-      const newStudent = {
-        name: '',
-        email: emailVal,
-        phone: phoneVal,
-        balance: 0,
-        joined: new Date().toISOString(),
-        notifications: [],
-        avatar: '',
-        hasSetupProfile: false
-      };
-      await setDoc(ref, newStudent);
+      const emailRef = doc(db, 'students', emailVal);
+      const emailSnap = await getDoc(emailRef);
+      if (emailSnap.exists()) {
+        const emailData = emailSnap.data();
+        const migratedStudent = {
+          ...emailData,
+          phone: phoneVal,
+          hasSetupProfile: true
+        };
+        await setDoc(ref, migratedStudent);
+        await deleteDoc(emailRef);
+        needsProfileSetup = false;
+      } else {
+        needsProfileSetup = true;
+        const newStudent = {
+          name: '',
+          email: emailVal,
+          phone: phoneVal,
+          balance: 0,
+          joined: new Date().toISOString(),
+          notifications: [],
+          avatar: '',
+          bodyCondition: '',
+          hasSetupProfile: false
+        };
+        await setDoc(ref, newStudent);
+      }
     } else {
       const data = snap.data();
       const existingEmail = (data.email || '').trim().toLowerCase();
@@ -828,6 +855,7 @@ async function saveProfileSetup() {
   const phone = modal.dataset.phone;
   const name = document.getElementById('setupName').value.trim();
   const avatar = document.getElementById('setupAvatarPreview').dataset.avatarData || '';
+  const bodyCondition = document.getElementById('setupBodyCondition').value.trim();
   
   if (!name) { showToast('請輸入個人稱呼', 'error'); return; }
   
@@ -836,6 +864,7 @@ async function saveProfileSetup() {
     const updateData = {
       name,
       avatar,
+      bodyCondition,
       hasSetupProfile: true
     };
     
@@ -855,6 +884,7 @@ window.saveProfileSetup = saveProfileSetup;
 function openEditProfileModal() {
   const student = students[currentUser.phone]||{};
   document.getElementById('editProfileName').value = student.name || '';
+  document.getElementById('editProfileBodyCondition').value = student.bodyCondition || '';
   const preview = document.getElementById('avatarPreview');
   if (student.avatar) {
     preview.style.backgroundImage = `url('${student.avatar}')`;
@@ -897,12 +927,14 @@ async function saveStudentProfile() {
   const name = document.getElementById('editProfileName').value.trim();
   if (!name) { showToast('請輸入個人稱呼', 'error'); return; }
   const avatar = document.getElementById('avatarPreview').dataset.avatarData || '';
+  const bodyCondition = document.getElementById('editProfileBodyCondition').value.trim();
   
   showToast('儲存中...', '');
   try {
-    await updateDoc(doc(db, 'students', currentUser.phone), { name, avatar });
+    await updateDoc(doc(db, 'students', currentUser.phone), { name, avatar, bodyCondition });
     students[currentUser.phone].name = name;
     students[currentUser.phone].avatar = avatar;
+    students[currentUser.phone].bodyCondition = bodyCondition;
     
     closeModal('editProfileModal');
     showToast('資料修改成功', 'success');
@@ -1353,6 +1385,7 @@ function renderStudentView() {
     <div>
       <div style="font-size:16px;font-weight:600">${student.name || '學員'}</div>
       <div style="font-size:13px;color:var(--text-muted)">${currentUser.phone}</div>
+      ${student.bodyCondition ? `<div style="font-size:11px;color:var(--warn);margin-top:2px">⚠️ 狀況：${escHtml(student.bodyCondition)}</div>` : ''}
     </div>
     <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
       <button class="btn btn-outline btn-sm" onclick="openEditProfileModal()">✏️ 編輯</button>
@@ -1882,6 +1915,10 @@ function openStudentDetail(phone) {
     <label class="form-label">聯絡 Email</label>
     <input class="form-input" id="editStudentEmail" value="${escHtml(displayEmail)}">
   </div>
+  <div class="form-group" style="text-align:left">
+    <label class="form-label">身體狀況／疾病</label>
+    <textarea class="form-input" id="editStudentBodyCondition" placeholder="例如：無..." style="height:60px;resize:none">${escHtml(s.bodyCondition||'')}</textarea>
+  </div>
   <button class="btn btn-sand btn-full" style="margin-bottom:16px" onclick="saveStudentInfo('${phone}')">儲存學員資訊</button>
   
   <div style="font-size:13px;font-weight:500;margin-bottom:8px">最近預約</div>`;
@@ -1906,12 +1943,13 @@ async function saveStudentInfo(phone) {
   const name = document.getElementById('editStudentName').value.trim();
   const contactPhone = document.getElementById('editStudentPhone').value.trim();
   const contactEmail = document.getElementById('editStudentEmail').value.trim();
+  const bodyCondition = document.getElementById('editStudentBodyCondition').value.trim();
   
   if (!name) { showToast('姓名/稱呼不可為空', 'error'); return; }
   
   showToast('儲存中...', '');
   try {
-    const updateData = { name, contactPhone, contactEmail };
+    const updateData = { name, contactPhone, contactEmail, bodyCondition };
     await updateDoc(doc(db, 'students', phone), updateData);
     students[phone] = { ...students[phone], ...updateData };
     showToast('學員資訊已更新', 'success');
@@ -1969,6 +2007,7 @@ function openAddStudent() {
   document.getElementById('as_email').value = '';
   document.getElementById('as_name').value = '';
   document.getElementById('as_balance').value = '0';
+  document.getElementById('as_bodyCondition').value = '';
   document.getElementById('addStudentModal').classList.remove('hidden');
 }
 window.openAddStudent = openAddStudent;
@@ -1978,6 +2017,7 @@ async function saveNewStudent() {
   const email = document.getElementById('as_email').value.trim().toLowerCase();
   const name = document.getElementById('as_name').value.trim();
   const balance = parseInt(document.getElementById('as_balance').value) || 0;
+  const bodyCondition = document.getElementById('as_bodyCondition').value.trim();
   
   if (!phone || phone.length < 8) {
     showToast('請輸入有效的手機號碼 (至少 8 碼)', 'error');
@@ -2007,6 +2047,7 @@ async function saveNewStudent() {
       email,
       phone,
       balance,
+      bodyCondition,
       joined: new Date().toISOString(),
       notifications: [],
       avatar: '',
